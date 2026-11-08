@@ -1,7 +1,7 @@
 {
   "sourceRepo": "qihe-box",
-  "sourceCommit": "cfdbf5eb859f25716a15a77b5c6723bfeca083b4",
-  "sourceBranch": "master",
+  "sourceCommit": "fcaa7bb659964bb185c3a2eea5db642e9c1323ff",
+  "sourceBranch": "feat/3.0-electron45",
   "upstream": "https://github.com/lakeworld/qihe-kernel",
   "manifest": "c2ca36a47d87f1be00cd00816d48273bbd9c40265c8e3450b732f8d8c0fe30c3",
   "files": {
