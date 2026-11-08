@@ -23,6 +23,10 @@
  *   4. **零文件上传原语**：`src/main/**` 里 multipart / FormData / putObject / presign /
  *      appendChild / XMLHttpRequest.upload / upload 词元必须为 0 —— 这是「宿主不做文件上传」
  *      的代码级后盾。**本条不因扫描结果被削弱**：真的出现合法命中时报出来交人裁决，不降标准。
+ *      **唯一豁免 = 显式 false 的关闭位**（`uploadToServer: false` / `['uploadToServer']: false`）：
+ *      这是关闭开关，不是上传能力；`uploadToServer: true`、`uploadToServer: someVar`、
+ *      `const uploadToServer = false` 一律照旧命中（不许靠变量 / 赋值 / 拼接绕过），
+ *      其余 upload 词元仍为 0。
  *
  * 子集模式（同一份测试文件被导出到公开内核仓 lakeworld/qihe-kernel，那里只能少不能多）：
  *   仓根存在 `scripts/export-kernel.mjs` 写出的 `.kernel-provenance.json`（导出账本）⇒ 判为内核树。
@@ -415,16 +419,45 @@ function readTree(): Reading {
 /** 断言 4 的扫描：src/main/** 代码（去注释）里的上传原语词元 */
 function uploadPrimitiveHits(mainFiles: string[]): string[] {
   const out: string[] = []
-  for (const abs of mainFiles) {
-    const raw = fs.readFileSync(abs, 'utf8')
-    const code = maskComments(raw)
-    for (const { name, re } of UPLOAD_VOCAB) {
-      for (const m of code.matchAll(globalOf(re))) {
-        out.push(`${rel(abs)}:${lineAt(code, m.index ?? 0)} | ${name}`)
-      }
+  for (const abs of mainFiles) out.push(...uploadHitsOfText(rel(abs), fs.readFileSync(abs, 'utf8')))
+  return sortSites(out)
+}
+
+/**
+ * 断言 4 的唯一豁免窗口：**显式关闭**崩溃转储的上传位。
+ *
+ * `crashReporter.start({ uploadToServer: false })` 里的 `upload` 是选项名（关闭开关），不是上传能力：
+ * Electron 的该选项默认 true，写 false 恰恰是「只落本地」的声明。但门禁只认词元，所以这里把
+ * **只有这一种形态**抹成等长占位符（保留换行 ⇒ 行号不变，仍可直接贴给人看）：
+ *   - `uploadToServer: false`
+ *   - `['uploadToServer']: false` / `["uploadToServer"]: false`
+ * 明确**不**抹（必须继续命中，否则就成了变量 / 赋值绕过）：
+ *   - `uploadToServer: true`
+ *   - `uploadToServer: someVar`
+ *   - `const uploadToServer = false`（`=` 不是选项对象，不在豁免形状内）
+ * 也不动 UPLOAD_VOCAB：词表仍是零容忍，豁免只发生在「扫描前的等长抹除」这一步。
+ */
+const DISABLED_CRASH_UPLOAD_RE = /(?<![\w$.])(?:uploadToServer|\[\s*(['"])uploadToServer\1\s*\])\s*:\s*false\b/g
+
+function stripDisabledCrashUpload(code: string): string {
+  return code.replace(DISABLED_CRASH_UPLOAD_RE, (m) => {
+    // 等长占位：换行原样保留（行号可用），其余位置先用空格铺平，再盖上可读标记
+    const blank = m.replace(/[^\n]/g, ' ')
+    const tag = '[crash-local]'
+    return tag.length <= blank.length ? tag + blank.slice(tag.length) : blank
+  })
+}
+
+/** 一段源码 → 上传原语清单条目（纯函数：夹具测试直接喂字符串，不读磁盘） */
+function uploadHitsOfText(relPath: string, raw: string): string[] {
+  const out: string[] = []
+  const code = stripDisabledCrashUpload(maskComments(raw))
+  for (const { name, re } of UPLOAD_VOCAB) {
+    for (const m of code.matchAll(globalOf(re))) {
+      out.push(`${relPath}:${lineAt(code, m.index ?? 0)} | ${name}`)
     }
   }
-  return sortSites(out)
+  return out
 }
 
 /* ---------------- 子集模式判定（公开内核仓） ---------------- */
@@ -667,7 +700,7 @@ describe('宿主对外出口门禁（networkEgress）', () => {
   }
 
   /* ---------- 断言 4：零文件上传原语 ---------- */
-  it('src/main/** 里零文件上传原语（multipart / FormData / putObject / presign / S3 / appendChild / upload）', () => {
+  it('src/main/** 里零文件上传原语（multipart / FormData / putObject / presign / S3 / appendChild / upload；唯一豁免 = uploadToServer: false 的关闭位）', () => {
     expect(
       reading.uploadHits,
       `「宿主不做文件上传」这句话在代码里出现了反例（本条不因既成事实削弱，交人裁决：要么改公开文案加限定，要么撤掉该实现）：\n${reading.uploadHits.map((h) => `    ${h}`).join('\n')}`,
@@ -747,5 +780,35 @@ describe('宿主对外出口门禁（networkEgress）', () => {
         `new URL ${reading.urlConstructions.length} 处 / fetch 绑定 ${reading.fetchBindings.length} 处 / 上传原语 ${reading.uploadHits.length} 处` +
         (BREAK ? `（BREAK 登记新主机 ${unknown.join(', ')}；成因：${BREAK_REASON || '未填写'}）` : ''),
     )
+  })
+})
+
+/* ---------------- 断言 4 的豁免边界（纯字符串夹具，不读磁盘） ---------------- */
+
+describe('零上传原语的豁免边界：只放行显式关闭位', () => {
+  const hits = (code: string): string[] => uploadHitsOfText('fixture.ts', code)
+
+  it('a) 显式关闭位 uploadToServer: false 被抹掉（关闭开关不是上传能力）', () => {
+    expect(hits('{ uploadToServer: false }')).toEqual([])
+    expect(hits("{ ['uploadToServer']: false }")).toEqual([])
+    expect(hits('{ ["uploadToServer"]: false }')).toEqual([])
+    expect(stripDisabledCrashUpload('{ uploadToServer: false }')).not.toContain('upload')
+  })
+
+  it('b) uploadToServer: true 仍然命中（开上传 = 反例）', () => {
+    expect(hits('{ uploadToServer: true }')).toEqual(['fixture.ts:1 | upload'])
+  })
+
+  it('c) uploadToServer: someVar 仍然命中（靠变量值绕过不行）', () => {
+    expect(hits('{ uploadToServer: enabled }')).toEqual(['fixture.ts:1 | upload'])
+  })
+
+  it('d) const uploadToServer = false 仍然命中（赋值不是选项对象的关闭位）', () => {
+    expect(hits('const uploadToServer = false')).toEqual(['fixture.ts:1 | upload'])
+  })
+
+  it('e) 同一行既有显式关闭位、又有真实上传词元 ⇒ 真实词元仍被抓到', () => {
+    const line = "crashReporter.start({ uploadToServer: false }); const body = new FormData(); doc.body.appendChild(el)"
+    expect(hits(line)).toEqual(['fixture.ts:1 | FormData', 'fixture.ts:1 | appendChild'])
   })
 })
