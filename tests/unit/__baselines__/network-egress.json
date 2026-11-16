@@ -32,7 +32,7 @@
       "src/main/plugins/catalog.ts:448 | fetchImpl",
       "src/main/plugins/download.ts:104 | fetchImpl",
       "src/main/plugins/encryption.ts:268 | fetchImpl",
-      "src/main/plugins/host.ts:678 | fetchImpl",
+      "src/main/plugins/host.ts:722 | fetchImpl",
       "src/main/protocol.ts:184 | net.fetch",
       "src/main/updater.ts:83 | fetchImpl"
     ],
@@ -54,7 +54,7 @@
       "src/main/plugins/download.ts:103 | fetch-ref",
       "src/main/plugins/encryption.ts:253 | fetch-ref",
       "src/main/plugins/encryption.ts:300 | fetch-ref",
-      "src/main/plugins/host.ts:670 | fetch-ref",
+      "src/main/plugins/host.ts:714 | fetch-ref",
       "src/main/updater.ts:78 | fetch-ref"
     ]
   },
@@ -72,8 +72,8 @@
     "hits": []
   },
   "stats": {
-    "scannedTsFiles": 224,
-    "scannedMainFiles": 72,
+    "scannedTsFiles": 251,
+    "scannedMainFiles": 79,
     "hosts": 2,
     "networkExits": 11,
     "urlConstructions": 6,

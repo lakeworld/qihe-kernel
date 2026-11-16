@@ -291,7 +291,10 @@ export async function buildHelloPlugin(opts = {}) {
     logLevel: 'silent',
     write: false,
   })
-  const mainOut = mainBuild.outputFiles?.find((f) => f.path.endsWith('/main/index.js'))
+  // Windows 上 esbuild 的 outputFiles[].path 用反斜杠分隔（3.0/P7 Windows 实测：
+  // `C:\\...\\qihe-box\\main\\index.js`）——不先归一成正斜杠，endsWith('/main/index.js') 恒 false，
+  // pretest:e2e 直接栽成「esbuild 未产出 main/index.js」（collectRendererSources 里 rel 已是同一约定）。
+  const mainOut = mainBuild.outputFiles?.find((f) => f.path.replace(/\\/g, '/').endsWith('/main/index.js'))
   if (!mainOut) throw new Error('esbuild 未产出 main/index.js')
 
   // —— esbuild：renderer（每模块独立 ESM bundle，solid-js 打入，宿主经协议 URL 动态 import 单文件）——

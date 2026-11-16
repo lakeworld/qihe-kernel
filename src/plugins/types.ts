@@ -389,6 +389,17 @@ export interface PluginHost {
     readBuffer(relPath: string): Promise<Uint8Array>
     /** 写导出物：平铺写入 工作区/导出/<pluginId>_<fileName>（exports:list 自动展示），大小 ≤ 50MB */
     writeExport(fileName: string, data: string | Uint8Array): Promise<void>
+    /** 改名（3.0「AI 识别改名落盘」宿主侧前置，方案 D §5.3）：把工作区内的文件 `relPath` 改名为同目录下的
+     *  `newName`（**只改名不移动**，不返回新路径——与宿主内部 `renameFile` 同形 `Promise<void>`）。
+     *  - `relPath` 相对当前工作区，realpath 解析防符号链接逃逸：工作区外当场拒绝（`OUT_OF_WORKSPACE`），
+     *    无工作区 → `NO_WORKSPACE`，路径非法（空串 / 非字符串 / 含 NUL）→ `INVALID_NAME`；
+     *  - `newName` 在宿主壳层先验：空 / 非字符串 / 含 NUL / 路径分隔符 / `..` → `INVALID_NAME`（本方法只改名不移动，故新名必须是裸文件名）；
+     *    其余 Windows 文件名规矩（尾随点或空格 / 保留名 / 非法字符）由宿主 core 校验，失败归 `IO_ERROR`；目标名已存在同样归 `IO_ERROR`（沿用 files 域错误形状）；
+     *  - 其余错误码：`NOT_FOUND`（源文件不存在）/ `IO_ERROR`（宿主装配层未接通改名能力亦此码）。
+     *  **宿主会同步工作区索引 / 元数据 key / 缩略图，并广播数据变更**（`data:changed` 的 `files` 域，
+     *  全部存活窗口刷新）；插件**不得**用 fs 直写（重命名 / 复制 + 删除）代替本方法——那会绕过宿主索引、
+     *  元数据与缩略图，留下脏数据。 */
+    rename(relPath: string, newName: string): Promise<void>
   }
 
   /** customers 能力域（v2.5.1 A1，内部设计文档 §3.1）：客户档案读 + erp 写 + 关联。

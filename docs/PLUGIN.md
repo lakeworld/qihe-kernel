@@ -308,6 +308,8 @@ export interface PluginHost {
     readBuffer(relPath: string): Promise<Uint8Array> // 工作区内二进制，≤ 50MB
     writeExport(fileName: string, data: string | Uint8Array): Promise<void>
     // 写导出物：平铺写入 工作区/导出/<pluginId>_<fileName>（应用导出区自动展示），≤ 50MB
+    rename(relPath: string, newName: string): Promise<void>
+    // 改名：工作区内只改名不移动（同目录换新名）；成功即同步索引/元数据/缩略图并广播全部窗口
   }
 
   /** 权益占位（v2.5 增量）：恒 { tier: 'free', expiresAt: null, quota: null }；插件须判空按 free 处理 */
@@ -325,6 +327,7 @@ export interface PluginHost {
 <!-- contract:v1:host.notify -->
 <!-- contract:v1:host.account -->
 <!-- contract:v1:host.files -->
+<!-- contract:v1:host.files.rename -->
 <!-- contract:v1:host.entitlement -->
 
 > **host.dialog 语义（v2.6.1 起明写，三条都是契约）**：① **取消与失败必须可分辨**——取消回空值（`openFiles` → `[]`；`openFile` / `openDirectory` → `''`），失败抛带 `code` 的业务错误（`DIALOG_FAILED`），**不得两者都回空**；② **返回的是裸值不是信封**——`host.*` 主进程面的既有约定是返回值语义、异常经 `code` 区分，与渲染桥 `qihebox.*` 的 `ApiResult` 语义不同，别按信封拆（按信封读裸值 = 把用户选好的一批当取消静默丢弃）；③ **只增不改**——`openFile` / `openDirectory` 的形状与取消语义一字不动。`openFiles` 单批上限 200（宿主侧截断，超出部分未取入），可选成员 + 能力探测见上。
@@ -341,6 +344,8 @@ export interface PluginHost {
 > 依赖登录态的插件应声明 `onEvent:<ipcPrefix>:accountChanged`，并在 activate 自检 `host.account.isLoggedIn()`（activate 期已登录可直接启用相关服务，不必等事件）。
 
 > **host.files 边界说明**：`readText` / `readBuffer` 的 `relPath` 相对当前工作区，realpath 解析防符号链接逃逸，超出工作区 → `OUT_OF_WORKSPACE`，无工作区 → `NO_WORKSPACE`，不存在 → `NOT_FOUND`，超限 → `TOO_LARGE`；`writeExport` 文件名经宿主安全校验（非法 → `INVALID_NAME`）。带 `code` 属性的业务错误**不计入熔断**（熔断只统计加载/握手/未定义方法类失败），可放心用错误码做业务分支。产品约定：插件应只读取用户操作涉及的文件；inproc 无法技术强制，靠权限声明与侧载知情授权兜底。渲染层大数据读取建议走 `qihebox://file` URL 而非插件 IPC（structured clone 放大）。
+
+> **host.files.rename 语义（v3.0 新增，本段是契约）**：`rename(relPath, newName)` 把**工作区内**的文件改名——`relPath` 相对当前工作区（realpath 防符号链接逃逸，工作区外当场 `OUT_OF_WORKSPACE`，无工作区 `NO_WORKSPACE`，源文件不存在 `NOT_FOUND`），`newName` 在宿主壳层先验（空 / 非字符串 / 含 NUL / 路径分隔符 / `..` → `INVALID_NAME`，只改名不移动，故新名必须是裸文件名）；其余 Windows 文件名规矩（保留名 / 尾随点空格 / 非法字符）由 core 校验、失败归 `IO_ERROR`；目标名已存在同样当场拒绝（`IO_ERROR`）；**只改名不移动**（目标固定在同一目录），不返回新路径（`Promise<void>`）。宿主在成功路径同步工作区索引、元数据 key 与缩略图，并向**全部存活窗口**广播 `data:changed` 的 `files` 域——插件**不得**用 fs 直写（重命名 / 复制 + 删除）代替本方法，那会绕过宿主索引与缩略图，留下脏数据。
 
 <!-- contract:v1:error.code -->
 <!-- contract:v1:host.files.boundary -->

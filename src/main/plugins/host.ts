@@ -247,6 +247,16 @@ export interface PluginHostDeps {
   }
   /** manifest.permissions.share === true 时才接通；否则 host.share.* 全部抛 PERMISSION_DENIED */
   shareAccess: boolean
+  /** host.files.rename 的宿主实现（3.0「AI 识别改名落盘」宿主侧前置，方案 D §5.3）：
+   *  **薄壳委托 core `FilesService.renameFile`**——本层只做入参校验，不复制 rename 语义（两套语义必然漂移）。
+   *  入参 `absPath` = 已由本层 `resolveInWorkspace` 校验过的**工作区内绝对路径**（core 的 renameFile
+   *  收绝对路径：它自己再按工作区 realpath 复核一遍，并据此派生元数据/缩略图路径 key——传相对路径会落到 cwd）；
+   *  `newName` = 目标文件名（core 侧 `assertSafeFileName` + 目标重名拒绝）。
+   *  错误形状：core 抛中文裸 Error，由本层 `mapCoreError` 归一为契约码（INVALID_NAME / NOT_FOUND /
+   *  OUT_OF_WORKSPACE / NO_WORKSPACE / IO_ERROR）。
+   *  **未注入时 host.files.rename 抛带 code 的业务错误**（不静默成功、不静默 no-op）。
+   *  索引/元数据/缩略图由 core 同步；数据变更广播由装配层补（插件调用没有 sender WebContents）。 */
+  filesRename?: (absPath: string, newName: string) => Promise<void>
 }
 
 export interface PluginHostInstance {
@@ -456,6 +466,40 @@ export async function createPluginHost(deps: PluginHostDeps, limits?: StorageLim
         await fsp.writeFile(target, data as string | Uint8Array)
       } catch (err) {
         throw fileError('IO_ERROR', `导出写入失败：${err instanceof Error ? err.message : String(err)}`)
+      }
+    },
+    /**
+     * 3.0（AI 识别改名落盘 · 宿主侧前置，方案 D §5.3）：把**工作区内**的文件改名。
+     * 薄壳纪律：工作区校验复用本层 resolveInWorkspace（realpath 防逃逸），重名/安全文件名/索引与
+     * 元数据迁移/缩略图全部委托 core renameFile——本层不另写一套 rename 语义（两套必然漂移）。
+     * 只改名不移动（目标固定在源文件所在目录内）；不返回新路径（core 同样 Promise<void>）。
+     */
+    async rename(relPath: unknown, newName: unknown): Promise<void> {
+      // 仅限工作区：resolveInWorkspace 已给出 INVALID_NAME / NO_WORKSPACE / OUT_OF_WORKSPACE
+      const absPath = await resolveInWorkspace(relPath)
+      if (typeof newName !== 'string' || newName.length === 0) {
+        throw fileError('INVALID_NAME', '新文件名须为非空字符串')
+      }
+      if (newName.includes('\0')) {
+        throw fileError('INVALID_NAME', '新文件名不得包含 NUL 字符')
+      }
+      // 只改名不移动：新名是文件名而不是路径 => 分隔符 / .. 在壳层当场拒（否则 core 的
+      // 「不能包含路径分隔符」词面落不进 mapCoreError 的 INVALID_NAME 分支，契约码会漂成 IO_ERROR）
+      if (newName.includes('/') || newName.includes('\\') || newName === '.' || newName === '..') {
+        throw fileError('INVALID_NAME', '新文件名不能包含路径分隔符或 ..（本方法只改名不移动）')
+      }
+      if (!deps.filesRename) {
+        throw fileError('IO_ERROR', '宿主未接通文件改名能力（filesRename 未注入）')
+      }
+      try {
+        await deps.filesRename(absPath, newName)
+      } catch (err) {
+        // 原生 fs 错误自带 `ENOENT` 码，mapCoreError 对「已带 code」的错误原样透出 ⇒
+        // 契约里「源文件不存在」必须是 `NOT_FOUND`（插件面不该看见 node 内部码），故在此先归一。
+        if ((err as { code?: unknown }).code === 'ENOENT') {
+          throw fileError('NOT_FOUND', '文件不存在：源文件已不在工作区')
+        }
+        throw mapCoreError(err)
       }
     },
   }
