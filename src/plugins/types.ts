@@ -28,6 +28,10 @@ export interface PluginManifest {
   /** 传输层：v1 唯一合法值 'inproc'（进程内握手）；其余值 → broken。
    *  'process' / 'http' 为未来跨进程隔离与 loopback 桥接预留（见 PLUGIN.md 第十章），协议语义不变 */
   transport?: 'inproc'
+  /** 页面形态（v3.1 增量，期 5）：缺省 "renderer" = 插件自带渲染模块（v1 行为，零改动）；
+   *  "declarative" = 页面由宿主按 pages[].screen 指向的 JSON 渲染，插件包内不放可执行渲染代码。
+   *  声明与页面形态的一致性在规则⑪校验（declarative 要求全部页面用 screen） */
+  ui?: 'declarative' | 'renderer'
   /** 默认启停；可被 userData/plugins/config.json 覆盖（管理页操作） */
   enabled: boolean
   /** 状态同步范围（v2.5 增量，PLAN §3.1）：'global' = state/ 期望跨设备可用；'local' = 仅本机。
@@ -72,8 +76,12 @@ export interface PluginManifest {
     icon: string
     group: string
     /** 页面模块入口：包内相对路径（如 'renderer/pages/Main.js'）。
-     *  宿主经 qihebox://plugin/<id>/ 协议 URL 动态 import（访问才加载），组件 = 模块默认导出 */
-    component: string
+     *  宿主经 qihebox://plugin/<id>/ 协议 URL 动态 import（访问才加载），组件 = 模块默认导出。
+     *  与 screen 二选一（ui='declarative' 时用 screen） */
+    component?: string
+    /** 声明式页面定义（v3.1 增量，期 5）：包内相对路径的 .json（如 'ui/home.json'），
+     *  宿主内置组件表渲染，插件不需要为此页提供可执行代码。与 component 二选一 */
+    screen?: string
   }>
   /** commands 能力：右键菜单扩展点 */
   commands?: Array<{
@@ -554,7 +562,7 @@ export interface PluginRegistration {
 /** 宿主 API 版本（当前恒为 1，apiCompat 相交校验的基准） */
 export const API_VERSION = 1
 
-// —— manifest 校验（validateManifest）：逐条落地 PLUGIN.md §2.2 的 7 条规则 + v2.5 增量规则⑧⑨ + 结构校验 ——
+// —— manifest 校验（validateManifest）：逐条落地 PLUGIN.md §三 的 11 条规则（①–⑦ 原版 + ⑧⑨ v2.5 增量 + ⑩ v2.5.9 + ⑪ v3.1 期 5）+ 结构校验 ——
 // 规则 1（id / ipcPrefix 全局唯一、pages[].path 不冲突）中「全局唯一」部分无宿主上下文，由 registry 登记期校验；
 // 此处校验本函数的可判定部分：id 须为域名倒序、ipcPrefix 非空且不得以保留前缀 qihebox: 开头、pages[].path 格式。
 
@@ -741,6 +749,18 @@ export function validateManifest(input: unknown): { ok: boolean; errors: string[
     }
   }
 
+  // —— 规则 ⑪（v3.1 增量，期 5）：页面形态与声明一致性 ——
+  const ui = input.ui
+  if (ui !== undefined && ui !== 'declarative' && ui !== 'renderer') {
+    errors.push(`ui 仅支持缺省（等同 "renderer"）、"declarative" 或 "renderer"，当前值：${JSON.stringify(ui)}`)
+  } else if (ui === 'declarative' && Array.isArray(input.pages)) {
+    input.pages.forEach((p, i) => {
+      if (isRecord(p) && p.screen === undefined) {
+        errors.push(`ui 声明为 "declarative" 时 pages[${i}] 必须用 screen（不得带可执行渲染模块 component）`)
+      }
+    })
+  }
+
   // —— 规则 ④：pages[].component 包内相对路径（拒绝绝对路径与 '..' 逃逸）+ pages[].path 必须带 '/plugin/' 前缀——
   // v2.5 实施收紧（2026-08-11）：插件页面路由统一经宿主「/plugin/*rest 通配 + 运行时查表」分发
   // （@solidjs/router 对 mount 后新增 Route 的响应式重注册不可靠），故 path 前缀收窄为 '/plugin/'，
@@ -760,10 +780,26 @@ export function validateManifest(input: unknown): { ok: boolean; errors: string[
       if (!isPluginText(p.label)) errors.push(`${where}.label 缺失或非 PluginText（字符串或 { default: string } 映射）`)
       if (typeof p.icon !== 'string') errors.push(`${where}.icon 缺失或非字符串`)
       if (typeof p.group !== 'string') errors.push(`${where}.group 缺失或非字符串`)
-      if (typeof p.component !== 'string') {
-        errors.push(`${where}.component 缺失或非字符串`)
-      } else if (!isSafeRelativePath(p.component)) {
-        errors.push(`${where}.component 须为包内相对路径（拒绝绝对路径与 ".." 逃逸），当前值：${JSON.stringify(p.component)}`)
+      const hasComponent = p.component !== undefined
+      const hasScreen = p.screen !== undefined
+      if (hasComponent === hasScreen) {
+        errors.push(`${where} 须且只能有 component 或 screen 之一（component=${JSON.stringify(p.component)}，screen=${JSON.stringify(p.screen)}）`)
+      }
+      if (hasComponent) {
+        if (typeof p.component !== 'string') {
+          errors.push(`${where}.component 须为字符串`)
+        } else if (!isSafeRelativePath(p.component)) {
+          errors.push(`${where}.component 须为包内相对路径（拒绝绝对路径与 ".." 逃逸），当前值：${JSON.stringify(p.component)}`)
+        }
+      }
+      if (hasScreen) {
+        if (typeof p.screen !== 'string') {
+          errors.push(`${where}.screen 须为字符串`)
+        } else if (!isSafeRelativePath(p.screen)) {
+          errors.push(`${where}.screen 须为包内相对路径（拒绝绝对路径与 ".." 逃逸），当前值：${JSON.stringify(p.screen)}`)
+        } else if (!p.screen.toLowerCase().endsWith('.json')) {
+          errors.push(`${where}.screen 须为 .json 文件，当前值：${JSON.stringify(p.screen)}`)
+        }
       }
     })
   }

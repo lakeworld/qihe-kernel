@@ -475,7 +475,9 @@ function toInfo(e: PluginEntry): PluginInfo {
             label: resolvePluginText(p.label),
             icon: p.icon,
             group: p.group,
-            component: p.component,
+            // v3.1 期 5：两种页面形态二选一，缺省字段不输出（渲染层按 component 处理）
+            ...(p.component !== undefined ? { component: p.component } : {}),
+            ...(p.screen !== undefined ? { screen: p.screen } : {}),
           })),
         }
       : {}),

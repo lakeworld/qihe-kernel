@@ -846,8 +846,11 @@ export interface PluginInfo {
     label: string
     icon: string
     group: string
-    /** 包内相对路径（宿主经 qihebox://plugin/<id>/ 协议 URL 动态 import，组件 = 模块默认导出） */
-    component: string
+    /** 包内相对路径（宿主经 qihebox://plugin/<id>/ 协议 URL 动态 import，组件 = 模块默认导出）。
+     *  与 screen 二选一：声明式页面（v3.1）只有 screen */
+    component?: string
+    /** 声明式页面定义（v3.1 期 5）：包内 .json 相对路径，由宿主内置组件表渲染 */
+    screen?: string
   }>
   /** 右键命令（manifest.commands 解析后的镜像；渲染层派生右键菜单注入槽，PLAN §5.3） */
   commands?: Array<{

@@ -138,14 +138,58 @@ export interface PluginManifest {
 1. `id` 全局唯一；`ipcPrefix` 全局唯一；`pages[].path` 不与本体路由及已注册插件路由冲突 <!-- contract:v1:manifest.rule1 -->
 2. `kind` 声明与实际的 pages/commands 一致（互相有字段） <!-- contract:v1:manifest.rule2 -->
 3. `apiCompat` 与宿主 `API_VERSION` 相交（`min ≤ 1 ≤ max`）；声明 `minHostVersion` 时宿主产品版本须 ≥ 该值 <!-- contract:v1:manifest.rule3 -->
-4. `pages[].path` 必须以 `/plugin/` 开头；`pages[].component` 必须为包内相对路径（拒绝绝对路径与 `..` 逃逸） <!-- contract:v1:manifest.rule4 -->
+4. `pages[].path` 必须以 `/plugin/` 开头；`pages[].component` 与 `pages[].screen` 二选一，且都必须是包内相对路径（拒绝绝对路径与 `..` 逃逸）；`screen` 另须是 `.json` <!-- contract:v1:manifest.rule4 -->
 5. `transport` 缺省或 `'inproc'`；其余值 → broken（v1 仅进程内） <!-- contract:v1:manifest.rule5 -->
 6. `permissions.network` 域名须为合法主机名或 `'*'`（`'*'` 须附说明，管理页醒目展示） <!-- contract:v1:manifest.rule6 -->
 7. `activation` 中 `onEvent:<channel>` 的 channel 必须以本插件 `ipcPrefix` 开头 <!-- contract:v1:manifest.rule7 -->
 8. `syncScope` 仅支持缺省（默认 `'local'`）、`'global'` 或 `'local'`；其余值 → broken（v2.5 增量） <!-- contract:v1:manifest.rule8 -->
 9. `permissions` 子字段类型校验：`account` / `clipboard` / `notification` / `customers` / `suppliers` / `share` / `workspace` 布尔、`network` 字符串数组或 `'*'`；非法 → broken（v2.5 增量；`workspace` 为 2026-10-12 B18 增量；`customers`/`suppliers`/`share` 为 2026-10-12 夜批对齐 host.ts 既有门控补登——代码先于文档存在，非新能力） <!-- contract:v1:manifest.rule9 -->
 10. `commands[].openPage`（可选）三边校验：非空字符串 / `'/plugin/'` 前缀 / 必须命中本插件 `pages[].path`；非法 → broken（v2.5.9 增量） <!-- contract:v1:manifest.rule10 -->
+11. `ui` 仅支持缺省（等同 `'renderer'`）/ `'declarative'` / `'renderer'`；声明 `'declarative'` 时所有页面必须用 `screen`（不得带可执行渲染模块）；非法 → broken（v3.1 增量，期 5） <!-- contract:v1:manifest.rule11 -->
 
+### 声明式页面（v3.1 增量，期 5）
+
+页面不一定要带渲染模块。manifest 声明 `ui: 'declarative'` 且页面只给 `screen`（包内 `.json`）时，宿主用**内置组件表**渲染，插件包内不需要也不允许为此页提供可执行渲染代码。
+
+```json
+{
+  "id": "com.example.report",
+  "ui": "declarative",
+  "kind": ["pages"],
+  "pages": [{
+    "path": "/plugin/report",
+    "label": "报表",
+    "icon": "chart",
+    "group": "插件",
+    "screen": "ui/report.json"
+  }]
+}
+```
+
+`ui/report.json` 的形状（`version` 目前只有 1）：
+
+```json
+{
+  "version": 1,
+  "title": "本月汇总",
+  "source": { "action": "summary" },
+  "root": {
+    "type": "stack",
+    "children": [
+      { "type": "heading", "text": "共 {{data.count}} 条", "level": 2 },
+      { "type": "table", "from": "data.rows",
+        "columns": [{ "key": "name", "label": "名称" }, { "key": "qty", "label": "数量" }] },
+      { "type": "button", "label": "刷新", "action": { "type": "reload" } }
+    ]
+  }
+}
+```
+
+- **节点**（11 种）：`stack` / `row` / `grid` / `text` / `heading` / `button` / `input` / `table` / `image` / `divider` / `empty`。容器节点用 `children`（≤100 项/层，总节点 ≤600，嵌套 ≤24 层）；`table.columns` 1–12 列、行 ≤500。
+- **动作**（3 种）：`navigate`（站内路径，必须以 `/` 开头）/ `call`（调本插件 IPC `action`，与 `host` 握手后的通道同一套）/ `reload`（重跑 `source`）。**没有**第四个动作，也没有 `eval`/内联脚本/外链脚本。
+- **数据**：只有一条来源——`source.action` 经 `plugins.call(<本插件 id>, action)` 取回，模板 `{{data.…}}` 只读这份结果。整串只有一个占位符时保留原类型（数字/布尔），混写时按字符串插值。
+- **边界**：`image.src` 只收 `qihebox://plugin/` 开头的协议 URL；解析失败画人话提示，不白屏、不把 JSON 原文当主脸。
+- **代价**：声明式页面拿不到完整的 Solid 组件能力（没有自定义交互、没有 `host` 事件订阅）；复杂页面继续用 `component`，两种页面可以在同一个包里混用。
 ---
 
 ## 四、生命周期（握手时序）
@@ -162,7 +206,7 @@ export interface PluginManifest {
 | 阶段 | 时机 | 说明 |
 |---|---|---|
 | 发现 | 启动（app ready 后，同步微秒级） | 扫描已安装包清单 + 启停覆盖；不加载任何插件代码 |
-| 校验 | 发现后立即 | §三 十条规则 |
+| 校验 | 发现后立即 | §三 十一条规则 |
 | 惰性加载 | **首次使用** | 动态 import 插件 main 入口 |
 | 握手 | 加载成功后 | 调用 `activate(host)`，校验返回的 registration；记录激活耗时 |
 | 运行 | 握手成功后 | IPC 路由、页面路由、命令注入、事件转发 |
