@@ -42,7 +42,7 @@
       "src/main/core/apiBase.ts:75 | newURL",
       "src/main/plugins/download.ts:52 | newURL",
       "src/main/plugins/download.ts:60 | newURL",
-      "src/main/protocol.ts:230 | newURL"
+      "src/main/protocol.ts:238 | newURL"
     ],
     "fetchBindings": [
       "src/main/account.ts:294 | fetch-ref",
@@ -72,8 +72,8 @@
     "hits": []
   },
   "stats": {
-    "scannedTsFiles": 251,
-    "scannedMainFiles": 79,
+    "scannedTsFiles": 261,
+    "scannedMainFiles": 84,
     "hosts": 2,
     "networkExits": 11,
     "urlConstructions": 6,

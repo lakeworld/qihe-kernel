@@ -223,6 +223,14 @@ export function registerQiheboxProtocol(
   // v2.5.7（F5b）：官方加密插件渲染层解密。装配层注入取钥依赖 + 插件 manifest 读取。
   encryptionDeps?: Omit<KeyDeps, 'log'> & {
     readManifest: (pluginId: string) => PluginManifest | null
+    /**
+     * 取钥/解密结局上报（缺陷修复，2026-11-24）：`failure` 非 null = 本次被拒；null = 本次取到钥并解开。
+     * 为什么要有这条：渲染层闸门只认登记条目上的 `lastErrorCode`（`derivePluginPageGate`），
+     * 而本层此前**只写日志**——没有 `activation` 声明的加密插件（冷进插件页才首次取钥，文件工具箱即此形）
+     * 永远拿不到码，「需要订阅」「未登录」这类用户可自救的结局被画成「插件页面没能加载出来」。
+     * 落登记 + 广播归实现方（`plugins/ipc.ts` 的 `recordPluginKeyOutcome`），本层只如实上报（含成功清码）。
+     */
+    onKeyOutcome?: (pluginId: string, failure: PluginKeyFailure | null) => void
   },
 ): void {
   protocol.handle('qihebox', async (request) => {
@@ -275,11 +283,14 @@ export function registerQiheboxProtocol(
                   'error',
                   `[protocol] 加密插件渲染层取钥被拒（${parsed.id}，code=${failure.code}）→ 403（不回落到明文）`,
                 )
+                encryptionDeps.onKeyOutcome?.(parsed.id, failure)
                 return keyFailureResponse(failure)
               }
               const encBuf = await fsp.readFile(encAsset).catch(() => null)
               const dec = encBuf ? decryptEnc(encBuf, acquired.keyHex) : null
               if (dec) {
+                // 成功即清码：订阅/登录办妥后这里会重跑取钥，不清码闸门会继续按陈旧分类码拦人
+                encryptionDeps.onKeyOutcome?.(parsed.id, null)
                 const headers: Record<string, string> = {
                   'Access-Control-Allow-Origin': '*',
                   'Cache-Control': 'no-store',
@@ -291,6 +302,7 @@ export function registerQiheboxProtocol(
               }
               // 拿到钥却解不开 = 本地这份密文与云端登记的不是同一份（调包/半包）→ 同「拒载」形状
               void log('error', `[protocol] 加密插件渲染层解密失败（${parsed.id}）→ 403（不回落到明文）`)
+              encryptionDeps.onKeyOutcome?.(parsed.id, { code: 'DECRYPT_FAILED' })
               return keyFailureResponse({ code: 'DECRYPT_FAILED' })
             }
             // 声明了加密但请求的模块没有对应 .enc（非 JS 产物之外的意外）→ 落回明文解析（缺文件仍 404）
