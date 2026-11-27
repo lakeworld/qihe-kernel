@@ -248,6 +248,41 @@ export async function isPathInsideWorkspaceReal(workspace: string, filePath: str
   return pR.startsWith(wsR + path.sep)
 }
 
+/**
+ * v3.4.0（A1）：批量版 realpath 校验——与单条版逐条同判据，只把「工作区 realpath」与
+ * 「每个目录 realpath」各做一次；文件本身只有是符号链接时才单独 realpath。
+ * 起拖前一次校验整批文件用（20 个文件从 40 次 realpath 降到 ≤3 次）。
+ */
+export async function arePathsInsideWorkspaceReal(workspace: string, filePaths: string[]): Promise<boolean> {
+  if (filePaths.length === 0) return true
+  const real = async (p: string): Promise<string> => {
+    try {
+      return await fsp.realpath(p)
+    } catch {
+      return path.resolve(p)
+    }
+  }
+  const wsR = await real(workspace)
+  const dirs = new Map<string, Promise<string>>()
+  for (const p of filePaths) {
+    const dirKey = path.resolve(path.dirname(p))
+    if (!dirs.has(dirKey)) dirs.set(dirKey, real(dirKey))
+  }
+  await Promise.all(dirs.values())
+  for (const p of filePaths) {
+    const st = await fsp.lstat(p).catch(() => null)
+    let pR: string
+    if (st && st.isSymbolicLink()) {
+      pR = await real(p)
+    } else {
+      const dirKey = path.resolve(path.dirname(p))
+      pR = path.join(await dirs.get(dirKey)!, path.basename(p))
+    }
+    if (pR !== wsR && !pR.startsWith(wsR + path.sep)) return false
+  }
+  return true
+}
+
 // —— v2.4.2（S1）：名称入参校验（防路径穿越，写操作与拼路径入口统一收口）——
 
 /** 目录/文件名段基础校验：非空、不含分隔符、不含 `..`（fileList 等只读拼路径入口用） */

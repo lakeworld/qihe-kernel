@@ -1,6 +1,6 @@
 {
   "sourceRepo": "qihe-box",
-  "sourceCommit": "d457c85c22c7fd22eeb93cf92e212cac14f9aa69",
+  "sourceCommit": "169a346c404975d0e9eb5dfa4eb8c632f2e493cd",
   "sourceBranch": "master",
   "upstream": "https://github.com/lakeworld/qihe-kernel",
   "manifest": "c2ca36a47d87f1be00cd00816d48273bbd9c40265c8e3450b732f8d8c0fe30c3",
@@ -18,7 +18,7 @@
     "src/main/core/index.ts": "d1a4b2bc939feb651f7a197bad7a490deba6f303b3fe88eb5b79ab0985fa5c1d",
     "src/main/core/jsonStore.ts": "dd91730ed3ceeeeaf5fa0d5baf10eb7b4401650183a4cd14d0e6c19f42be3326",
     "src/main/core/logger.ts": "b52ec365bb44694fb8f5b4af1d2134b13a2cb8ce0a3dcd5edb0875439aad9b67",
-    "src/main/core/paths.ts": "a51f154a5a789aede756068e318fb1bfccec91855677bbf096720afe6e66eefc",
+    "src/main/core/paths.ts": "baf5f763e2d820feeb451cf2e30ba655372ac4a1fb5a276b5956c93490849c24",
     "src/main/core/updatePlan.ts": "ae05e55eb926d4f1414dd481444a3b5730f077a4f68fea52b2addfa6c9bc5768",
     "src/main/log.ts": "3768d40ff82cb2b3281d2648c45384d6bf1dc4e74879ddca0d24b55672e1bc7d",
     "src/main/plugins/catalog.ts": "f09c39a4499a65da74f8f8ca468509293071cb4ba8804ab05858515d773ac223",
