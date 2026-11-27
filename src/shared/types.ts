@@ -228,6 +228,70 @@ export interface ImportFileRequest {
   cancelToken?: string
 }
 
+/**
+ * 3.3.1（D2，2026-11-27）：拖入文件夹/压缩包的**落点计划**。
+ *
+ * 只描述「里面有什么」，不含任何去处判断——用户 m02039 拍板不用算法猜产品集/子夹，
+ * 所以这里的字段全是事实（名字、路径、文件数），去向由界面上一行一选。
+ */
+export interface DropMapRow {
+  /** 这一行代表的来源：子目录本身；「散文件」行 = 它们所在的父目录 */
+  path: string
+  /** 这一行要导入的全部源路径（子目录 = 一个；散文件行 = 那些文件） */
+  paths: string[]
+  /** 显示名（只给人看，不做判据） */
+  name: string
+  /** 递归文件数（撞上限时是下限） */
+  fileCount: number
+  /** 里面还有子目录 ⇒ 界面标「深层嵌套」，默认落「未归类」 */
+  nested: boolean
+}
+
+export interface DropMapItem {
+  path: string
+  name: string
+  /** dir = 拖进来的文件夹；zip = 已解到临时夹；file = 单文件（含解不开的包） */
+  kind: 'dir' | 'zip' | 'file'
+  fileCount: number
+  rows: DropMapRow[]
+  /** zip 解出来的临时目录（取消/导入完成后由 dropmap:discard 清掉） */
+  tempDir?: string
+  /** 给人看的说明（解压退化、空包、读不到…）；没有就是 undefined */
+  note?: string
+}
+
+export interface DropMapPlan {
+  /** 本次计划的会话号（= 临时根最后一段，界面取消时用它收尾） */
+  sessionId: string
+  /** 临时根绝对路径（须在系统临时目录的 qihe-dropped 下） */
+  tmpRoot: string
+  items: DropMapItem[]
+}
+
+/**
+ * 3.3.1（D3）：映射框确认后的一行 → 一个去处。字段与 ImportFileRequest 一一对应，
+ * 但**不含** target_folder 的自由发挥：子夹只允许来自该集盘上实际存在的名字或「未归类」
+ * （空串 = 域根），这个约束在界面攒 items 时就已经落好，主进程不再二次猜。
+ */
+export interface ImportMappedItem {
+  /** 界面上的行号（回执对得上；纯展示，不参与寻址） */
+  row_id?: string
+  source_paths: string[]
+  /** 产品集名（必填；空名行在界面就被拦下，不进这里） */
+  product_set: string
+  /** 图包/证书/文档三域之一（复用 target_type 既有语义） */
+  target_type: string
+  /** 子夹名；「未归类」= 域根 ⇒ 界面传空串 */
+  sub_folder: string
+}
+
+export interface ImportMappedRequest {
+  items: ImportMappedItem[]
+  cancelToken?: string
+  /** 界面按各行文件数算好的预期总数（进度分母；0/缺省 = 逐行累加） */
+  expectedTotal?: number
+}
+
 export interface FileRenameRequest {
   path: string
   newName: string
