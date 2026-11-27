@@ -325,12 +325,17 @@ export async function buildHelloPlugin(opts = {}) {
   })
   const rendererOuts = rendererBuild.outputFiles ?? []
   if (rendererOuts.length === 0) throw new Error('esbuild 未产出 renderer 产物')
-  // write:false 时 outputFiles[].path 为绝对路径，按产物 basename（.ts→.js）匹配入口；同名冲突明确报错
-  const rendererByBase = new Map()
+  // write:false 时 outputFiles[].path 为绝对路径。按 renderer/ 之后的**相对路径**匹配入口：
+  // 子目录里允许同名模块（如 chat/format.ts 与 ui/format.ts），只按 basename 会误报冲突。
+  const rendererByRel = new Map()
   for (const f of rendererOuts) {
-    const base = path.basename(f.path)
-    if (rendererByBase.has(base)) throw new Error(`renderer 产物 basename 冲突：${base}`)
-    rendererByBase.set(base, f)
+    const norm = f.path.replace(/\\/g, '/')
+    const marker = '/renderer/'
+    const at = norm.lastIndexOf(marker)
+    if (at < 0) throw new Error(`renderer 产物路径异常：${f.path}`)
+    const rel = norm.slice(at + marker.length)
+    if (rendererByRel.has(rel)) throw new Error(`renderer 产物相对路径冲突：${rel}`)
+    rendererByRel.set(rel, f)
   }
   const rendererFiles = []
 
@@ -365,7 +370,7 @@ export async function buildHelloPlugin(opts = {}) {
   }
   for (const s of rendererSrcs) {
     const outName = s.rel.replace(/\.ts$/, '.js')
-    const out = rendererByBase.get(path.basename(outName))
+    const out = rendererByRel.get(outName)
     if (!out) throw new Error(`esbuild 未产出 renderer 产物：${s.rel}`)
     const zipName = `renderer/${outName}`
     if (encrypt) {

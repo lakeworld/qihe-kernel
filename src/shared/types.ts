@@ -420,11 +420,85 @@ export interface DashboardStats {
   total_notes?: number
 }
 
+/** v3.4.0（S0，2026-11-28）：搜索可识别的文件类型；多类型之间是 OR */
+export type SearchFileType = 'image' | 'pdf' | 'video' | 'other'
+
+/** v3.4.0（S0）：日期条件的来源写法；UI 只用于回显与调试 */
+export type SearchDatePreset =
+  | 'today'
+  | 'yesterday'
+  | 'this_week'
+  | 'last_week'
+  | 'this_month'
+  | 'last_month'
+  | 'this_year'
+  | 'last_year'
+  | 'relative_days'
+  | 'relative_weeks'
+  | 'relative_months'
+  | 'month'
+  | 'day'
+
+/** v3.4.0（S0）：本地日期范围，含首尾（YYYY-MM-DD 字符串比较） */
+export interface SearchDateRange {
+  from: string
+  to: string
+  /** 给人看的短标签：今天 / 上周 / 2026年10月 / 近7天 */
+  label: string
+  preset: SearchDatePreset
+}
+
+export type SearchConditionKind = 'token' | 'type' | 'date'
+
+/** v3.4.0（S0）：给搜索页工具条显示的已识别条件 */
+export interface SearchCondition {
+  kind: SearchConditionKind
+  /** 条件短标签：合同 / 图片 / 上周 */
+  label: string
+  /** 原始值：合同 / image / 2026-11-16~2026-11-22 */
+  value: string
+}
+
+/** v3.4.0（S0）：parseSearchQuery 的纯数据产物 */
+export interface SearchQueryPlan {
+  raw: string
+  tokens: string[]
+  types: SearchFileType[]
+  date?: SearchDateRange
+  conditions: SearchCondition[]
+}
+
+export type SearchSourceKind =
+  | 'product_set'
+  | 'customer'
+  | 'supplier'
+  | 'invoice'
+  | 'quote'
+  | 'inbound'
+  | 'workspace'
+
+/** v3.4.0（S0）：命中文件的来源区域；工作区散文件 name 为空串 */
+export interface SearchSource {
+  kind: SearchSourceKind
+  name: string
+}
+
+/** v3.4.0（S0）：搜索命中的文件 —— FileEntry 的加法扩展，旧字段一个不少 */
+export interface SearchFileHit extends FileEntry {
+  /** 相对工作区根的路径，统一 / 分隔；只用于展示 */
+  relative_path?: string
+  source?: SearchSource
+}
+
 export interface SearchResult {
-  files: FileEntry[]
+  files: SearchFileHit[]
   product_sets: ProductSetInfo[]
   /** v2.4.7：客户实体命中（客户名/别名/标签命中，对齐产品集结果形态） */
   customers?: CustomerInfo[]
+  /** v3.4.0（S0）：只装「名称/标签直接命中」的产品集；因文件命中带出的不进这里 */
+  direct_product_sets?: ProductSetInfo[]
+  /** v3.4.0（S0）：只装「名称/别名/标签直接命中」的客户；因文件命中带出的不进这里 */
+  direct_customers?: CustomerInfo[]
   /**
    * v2.6.7（车 4.2）：扫描期间**读不动**的目录（ENOENT 之外的错误，如 EACCES/IO）。
    * 此前这些目录被 `.catch(() => [])` 静默吞掉 ⇒ 结果悄悄少一块，用户却以为搜全了。
