@@ -1,6 +1,6 @@
 {
   "sourceRepo": "qihe-box",
-  "sourceCommit": "bbc69b45bf946f2b74c4339e5cc128b007f7366a",
+  "sourceCommit": "d457c85c22c7fd22eeb93cf92e212cac14f9aa69",
   "sourceBranch": "master",
   "upstream": "https://github.com/lakeworld/qihe-kernel",
   "manifest": "c2ca36a47d87f1be00cd00816d48273bbd9c40265c8e3450b732f8d8c0fe30c3",
@@ -38,7 +38,7 @@
     "src/plugins/types.ts": "27a28d8545cc91e4f72e4bbe1528f38b0d205f30ddce5e719a882623a9f93253",
     "src/shared/accountApi.ts": "d2b1d072e5bb18481d7aa3b04eefd82aaf3a42b7c4bbbbad88569518e0b1ba62",
     "src/shared/fileKind.ts": "d57ca467f48666dfb5ea90514cf9974c521625d1903bf4dcbbffe88a97e7398d",
-    "src/shared/types.ts": "fc5e7191d89cfd5584d8beb8f651ec561e584dcb10f881af804184cffe598abd",
+    "src/shared/types.ts": "8af04c0cacc235ce671522d60c927a96e79665812ee177bfa7c38bbffad682a3",
     "tests/unit/__baselines__/network-egress.json": "028c2eade4dfd0ef9edd73565dff01e0d7306b8c01b344f0ea04592474cb01f0",
     "tests/unit/networkEgress.test.ts": "450645005613e1ef3c8a9278f3be3228f4cd7da2a917a5ddf0cc0c3b7ac7296e",
     "tsconfig.hello.json": "0a0e70661ff8c70f72778df1331a8597d52e9646c1ab0d735b9f69e6ef4a0b5d",

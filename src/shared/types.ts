@@ -406,6 +406,20 @@ export interface DeleteResult {
 }
 
 // —— 仪表盘 / 搜索 ——
+/**
+ * 仪表盘「最近产品集」条目（v2.8.0 D0）。
+ * updated_at 取该集下所有文件 modified 的最大值；空集回退目录 mtime。
+ * 口径与 ProductSetInfo.created_at（目录 mtime）不同：这里回答「最近动过」，不是「何时创建」。
+ */
+export interface RecentProductSet {
+  name: string
+  image_count: number
+  cert_count: number
+  doc_count: number
+  updated_at: string
+  tags: string[]
+}
+
 export interface DashboardStats {
   total_product_sets: number
   total_images: number
@@ -418,6 +432,10 @@ export interface DashboardStats {
   total_suppliers?: number
   /** v2.5.8（用户拍板 2026-09-07）：笔记数（三域「笔记」子文件夹 .md 聚合计数，同 /notes 工作台口径；目录缺失按 0） */
   total_notes?: number
+  /** v2.8.0：文档数（产品集/文档/ 下全部文件；含 .md 笔记，故不再单列 total_notes） */
+  total_docs?: number
+  /** v2.8.0：最近更新的 4 个产品集（按 updated_at 降序） */
+  recent_product_sets?: RecentProductSet[]
 }
 
 /** v3.4.0（S0，2026-11-28）：搜索可识别的文件类型；多类型之间是 OR */
