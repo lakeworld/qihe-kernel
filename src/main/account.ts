@@ -14,6 +14,7 @@ import fs from 'node:fs'
 import fsp from 'node:fs/promises'
 import path from 'node:path'
 import { writeJsonAtomic } from './core/jsonStore'
+import type { AiDownloadComponent, AiModelDownloadTicketFile, AiSubscriptionSummary } from '../shared/ai/types'
 import {
   isUsernameConflict,
   looksLikeEmail,
@@ -38,6 +39,12 @@ const LOGOUT_REVOKE_TIMEOUT_MS = 5_000
  * 等于把脏数据喂进 `box_devices` 的唯一索引位——不合法就当没有，重新铸一枚。
  */
 const DEVICE_ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+/** 订阅查询上限（v3.4.1）：登录态下切到 AI 卡片要即时出结果，断网也不能把界面卡住 */
+const SUBSCRIPTION_TIMEOUT_MS = 6_000
+/** 订阅成功缓存 5 分钟；未生效/未知只缓存 60 秒，续费后回来刷新能较快看到 */
+const SUBSCRIPTION_ACTIVE_TTL_MS = 5 * 60 * 1000
+const SUBSCRIPTION_OTHER_TTL_MS = 60 * 1000
 
 /** 登录超时专用错误（与网络异常区分文案） */
 class LoginTimeoutError extends Error {
@@ -115,6 +122,11 @@ const log = (deps: AccountDeps, level: 'info' | 'warn' | 'error', msg: string): 
 }
 
 export class AccountService {
+  /** 服务端 API 基址（含 /api）；v3.4.1 模型下载把相对票据 URL 拼成绝对地址用 */
+  get apiBaseUrl(): string {
+    return this.deps.baseUrl
+  }
+
   private sessionExpired = false
   private heartbeatTimer: NodeJS.Timeout | null = null
   /**
@@ -133,6 +145,8 @@ export class AccountService {
   private currentBeatController: AbortController | null = null
   /** 设备标识内存缓存（v2.6.7 车 0）：只缓存读到的正值；logout 不清——设备身份不随登出作废 */
   private deviceIdCache: string | null = null
+  /** v3.4.1：订阅摘要缓存。key 用 token——换账号/重登后旧结果不能覆盖新账号 */
+  private subscriptionCache: { key: string; at: number; value: AiSubscriptionSummary } | null = null
 
   constructor(private deps: AccountDeps) {}
 
@@ -446,14 +460,40 @@ export class AccountService {
    * 隐私口径：**不落盘、不进日志**——
    * 所以本方法一条 log 都不写（图码属凭据类内容，进日志等于多开一份泄漏面）。
    */
-  async fetchCaptcha(): Promise<({ ok: true } & CaptchaChallenge) | { ok: false; error: string }> {
+  async fetchCaptcha(forDownload = false): Promise<({ ok: true } & CaptchaChallenge) | { ok: false; error: string }> {
     const timeoutMs = this.deps.loginTimeoutMs ?? LOGIN_TIMEOUT_MS
-    const r = await this.accountCall<{ captcha_id?: string; image?: string }>('captcha', '/captcha', { method: 'GET' }, timeoutMs)
+    const path = forDownload ? '/captcha?for=download' : '/captcha'
+    const r = await this.accountCall<{ captcha_id?: string; image?: string }>('captcha', path, { method: 'GET' }, timeoutMs)
     if (!r.ok) return { ok: false, error: r.error }
     const id = r.data?.captcha_id
     const image = r.data?.image
     if (!id || !image) return { ok: false, error: mapAccountApiError('captcha', 200, '') }
     return { ok: true, captchaId: id, image }
+  }
+
+  /**
+   * v3.4.1：用一张下载桶图形码换模型文件票据。
+   * 一次可以换 text + vision 两组（用户点一次「下载全部」只输一次码）。
+   * 票据只存在于服务端进程内，客户端只拿到 URL。
+   */
+  async prepareModelDownload(
+    components: AiDownloadComponent[],
+    captchaId: string,
+    captchaValue: string,
+  ): Promise<{ ok: true; files: AiModelDownloadTicketFile[]; expiresIn: number } | { ok: false; error: string }> {
+    const timeoutMs = this.deps.loginTimeoutMs ?? LOGIN_TIMEOUT_MS
+    const list = components.filter((c) => c === 'text' || c === 'vision')
+    const r = await this.accountCall<{ files?: AiModelDownloadTicketFile[]; expires_in?: number }>(
+      'captcha',
+      '/box/ai/download/prepare',
+      { method: 'POST', body: { components: list, captcha_id: captchaId, captcha_value: captchaValue } },
+      timeoutMs,
+    )
+    if (!r.ok) return { ok: false, error: r.error }
+    const files = Array.isArray(r.data?.files) ? r.data.files : []
+    if (files.length === 0) return { ok: false, error: '下载服务暂时没有返回文件清单，请稍后再试' }
+    const expiresIn = Number(r.data?.expires_in ?? 0)
+    return { ok: true, files, expiresIn: Number.isFinite(expiresIn) && expiresIn > 0 ? expiresIn : 1800 }
   }
 
   /**
@@ -572,6 +612,79 @@ export class AccountService {
    *  服务端据此在设备清单里标出「本机」（`is_current`）。**不得自造 id**（自造即另一台设备）。 */
   getDeviceId(): string | null {
     return this.readDeviceId()
+  }
+
+  /**
+   * v3.4.1：读账号订阅（GET {baseUrl}/box/me）。
+   *
+   * 口径：
+   * - 只有登录下才发请求；未登录直接回 loggedIn=false，不联网。
+   * - 只有 status==='active' 才算生效（与服务端 IsActive 一致：expired 不生效）。
+   * - 结果只放内存缓存，不落盘：离线重启不能凭旧缓存解锁付费模型。
+   * - 这里抛错一律收敛成 unknown，让 AI 闸保持「未解锁」，不把网络故障误报成"没订阅"。
+   */
+  async subscription(force = false): Promise<AiSubscriptionSummary> {
+    const acc = this.load()
+    const baseUrl = this.deps.baseUrl
+    if (!acc || !baseUrl) {
+      this.subscriptionCache = null
+      return { loggedIn: false, state: 'unknown', expiresAt: null, daysLeft: null, tier: null }
+    }
+    const now = Date.now()
+    const cached = this.subscriptionCache
+    if (!force && cached && cached.key === acc.token) {
+      const ttl =
+        cached.value.state === 'active' ? SUBSCRIPTION_ACTIVE_TTL_MS : SUBSCRIPTION_OTHER_TTL_MS
+      if (now - cached.at < ttl) return cached.value
+    }
+
+    const fetchImpl = this.deps.fetchImpl ?? fetch
+    const controller = new AbortController()
+    const timer = setTimeout(() => controller.abort(), SUBSCRIPTION_TIMEOUT_MS)
+    let value: AiSubscriptionSummary = {
+      loggedIn: true,
+      state: 'unknown',
+      expiresAt: null,
+      daysLeft: null,
+      tier: null,
+    }
+    try {
+      const deviceId = this.getDeviceId()
+      const query = deviceId ? `?current_device_id=${encodeURIComponent(deviceId)}` : ''
+      const res = await fetchImpl(`${baseUrl}/box/me${query}`, {
+        method: 'GET',
+        headers: { Authorization: `Bearer ${acc.token}` },
+        signal: controller.signal,
+      })
+      if (res.ok) {
+        const body = (await res.json()) as {
+          data?: { subscription?: { tier?: unknown; status?: unknown; expires_at?: unknown; days_left?: unknown } }
+          subscription?: { tier?: unknown; status?: unknown; expires_at?: unknown; days_left?: unknown }
+        }
+        const sub = body.data?.subscription ?? body.subscription
+        const raw = typeof sub?.status === 'string' ? sub.status : 'none'
+        const state: AiSubscriptionSummary['state'] =
+          raw === 'active' || raw === 'expired' || raw === 'none' ? raw : 'unknown'
+        value = {
+          loggedIn: true,
+          state,
+          expiresAt: typeof sub?.expires_at === 'string' && sub.expires_at ? sub.expires_at : null,
+          daysLeft: typeof sub?.days_left === 'number' && Number.isFinite(sub.days_left) ? sub.days_left : null,
+          tier: typeof sub?.tier === 'string' && sub.tier ? sub.tier : null,
+        }
+      } else if (res.status === 401 || res.status === 403) {
+        log(this.deps, 'warn', `订阅查询未通过（HTTP ${res.status}），按未知处理`)
+      } else {
+        log(this.deps, 'warn', `订阅查询失败（HTTP ${res.status}），按未知处理`)
+      }
+    } catch (err) {
+      log(this.deps, 'warn', `订阅查询请求失败：${String(err)}`)
+    } finally {
+      clearTimeout(timer)
+    }
+    // 只有确实带着登录态返回的结果才缓存；异常也已收敛成 unknown，短 TTL 避免反复打服务端
+    this.subscriptionCache = { key: acc.token, at: Date.now(), value }
+    return value
   }
 
   status(): AccountStatus {

@@ -29,11 +29,12 @@
   },
   "inventory": {
     "networkExits": [
-      "src/main/account.ts:308 | fetchImpl",
-      "src/main/account.ts:405 | fetchImpl",
-      "src/main/account.ts:541 | fetchImpl",
-      "src/main/account.ts:618 | fetchImpl",
-      "src/main/ai/netElectron.ts:29 | net.request",
+      "src/main/account.ts:322 | fetchImpl",
+      "src/main/account.ts:419 | fetchImpl",
+      "src/main/account.ts:581 | fetchImpl",
+      "src/main/account.ts:654 | fetchImpl",
+      "src/main/account.ts:731 | fetchImpl",
+      "src/main/ai/netElectron.ts:32 | net.request",
       "src/main/plugins/catalog.ts:325 | fetchImpl",
       "src/main/plugins/catalog.ts:448 | fetchImpl",
       "src/main/plugins/download.ts:104 | fetchImpl",
@@ -43,19 +44,22 @@
       "src/main/updater.ts:83 | fetchImpl"
     ],
     "urlConstructions": [
-      "src/main/ai/download.ts:89 | newURL",
+      "src/main/ai/download.ts:93 | newURL",
       "src/main/clipboardParse.ts:25 | newURL",
       "src/main/core/apiBase.ts:57 | newURL",
       "src/main/core/apiBase.ts:75 | newURL",
+      "src/main/ipc.ts:1641 | newURL",
+      "src/main/ipc.ts:1642 | newURL",
       "src/main/plugins/download.ts:52 | newURL",
       "src/main/plugins/download.ts:60 | newURL",
       "src/main/protocol.ts:238 | newURL"
     ],
     "fetchBindings": [
-      "src/main/account.ts:294 | fetch-ref",
-      "src/main/account.ts:400 | fetch-ref",
-      "src/main/account.ts:537 | fetch-ref",
-      "src/main/account.ts:606 | fetch-ref",
+      "src/main/account.ts:308 | fetch-ref",
+      "src/main/account.ts:414 | fetch-ref",
+      "src/main/account.ts:577 | fetch-ref",
+      "src/main/account.ts:641 | fetch-ref",
+      "src/main/account.ts:719 | fetch-ref",
       "src/main/plugins/catalog.ts:321 | fetch-ref",
       "src/main/plugins/catalog.ts:447 | fetch-ref",
       "src/main/plugins/download.ts:103 | fetch-ref",
@@ -79,12 +83,12 @@
     "hits": []
   },
   "stats": {
-    "scannedTsFiles": 328,
-    "scannedMainFiles": 110,
+    "scannedTsFiles": 337,
+    "scannedMainFiles": 112,
     "hosts": 4,
-    "networkExits": 12,
-    "urlConstructions": 7,
-    "fetchBindings": 11,
+    "networkExits": 13,
+    "urlConstructions": 9,
+    "fetchBindings": 12,
     "uploadHits": 0
   }
 }

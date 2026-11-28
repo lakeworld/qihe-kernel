@@ -221,7 +221,7 @@ export interface PluginManifest {
 | onView | `pages` 声明自动推断 | 访问插件页面才激活 |
 | onCommand | `commands` 声明自动推断 | 点击插件命令才激活 |
 
-**`openPage` 运行语义（v2.5.9 增量）**：`scope='file'` 命令声明 `openPage` 后，宿主在文件右键菜单注入该项的形态不变，但点击行为改为两步：① 把本次右键的 `filePaths` 写入 `sessionStorage['qihebox:plugin-handoff']`（JSON：`{ pluginId, paths, at }`）；② `navigate(openPage + '?from=menu&t=<时间戳>')`，并 `window.dispatchEvent(new CustomEvent('qihebox:plugin-handoff'))`（solid-router 的 navigate 走 pushState 不发 DOM 事件，页面已打开时不重挂 → 显式广播）。插件页面挂载时及收到该事件时读取交接键并**立即清除**（take 语义；`pluginId` 不符或形状非法的条目忽略不清）。未声明 `openPage` 的命令维持 `callPlugin(pluginId, commandId, { filePaths })` 原行为。
+**`openPage` 运行语义（v2.5.9 增量）**：`scope='file'` 命令声明 `openPage` 后，宿主在文件右键菜单注入该项的形态不变，但点击行为改为两步：① 把本次右键的 `filePaths` 写入 `sessionStorage['qihebox:plugin-handoff']`（JSON：`{ pluginId, paths, at }`）；② `navigate(openPage + '?from=menu&t=<时间戳>')`，并 `window.dispatchEvent(new CustomEvent('qihebox:plugin-handoff'))`（solid-router 的 navigate 走 pushState 不发 DOM 事件，页面已打开时不重挂 → 显式广播）。插件页面挂载时及收到该事件时读取交接键并**立即清除**（take 语义；`pluginId` 不符或形状非法的条目忽略不清）。未声明 `openPage` 的命令维持 `callPlugin(pluginId, commandId, { filePaths })` 原行为。**`when.exts` 可见性（v3.4.2 增量）**：声明 `when.exts` 时，本次右键的每条路径都命中才注入——多选不再要求单选，也不会因为第一张命中就放行；未声明 `when.exts` 的命令维持全类型可见。
 | IPC 首次到达 | `plugins.call(<id>, ...)` | 被调用时激活 |
 | `onEvent:<channel>` | **显式声明** | 事件订阅类插件必须声明，否则永不激活 |
 | `onStartupFinished` | **显式声明** | 启动完成后延迟激活，不进启动关键路径 |
