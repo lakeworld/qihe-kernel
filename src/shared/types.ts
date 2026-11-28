@@ -547,6 +547,8 @@ export interface TagInfo {
   defined?: boolean
   /** v2.5.7（A3）：业务域；undefined/缺省 = general（全域） */
   scope?: TagScope
+  /** v3.4.0（X4）：域来源——own=自己写了域（独立）；parent=未写域、随父；usage=孤儿按唯一使用源推断 */
+  scopeSource?: 'own' | 'parent' | 'usage'
 }
 
 export type TrashKind = 'file' | 'subfolder' | 'productSet' | 'customer' | 'supplier'

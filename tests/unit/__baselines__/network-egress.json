@@ -5,15 +5,20 @@
     "新增对外出口 = 先改 PRIVACY.md / README 的「唯一目的地」口径并由用户拍板，再 BREAK 登记；顺序反过来说明在想绕门禁。"
   ],
   "_regen": "NETWORK_EGRESS_UPDATE=1（别名 UPDATE_NETWORK_EGRESS=1）npx vitest run tests/unit/networkEgress.test.ts",
+  "_breakReason": "M7 AI model downloads from Hugging Face origin and mirror; GET only, no upload; README PRIVACY HELP updated",
   "schema": 1,
   "_generatedIn": "full",
   "allowedHosts": [
+    "hf-mirror.com",
+    "huggingface.co",
     "www.qihebook.cloud"
   ],
   "benignHosts": {
     "www.w3.org": "SVG/MathML 命名空间字面量（xmlns=\"http://www.w3.org/2000/svg\"），浏览器不回取"
   },
   "observedHosts": [
+    "hf-mirror.com",
+    "huggingface.co",
     "www.qihebook.cloud",
     "www.w3.org"
   ],
@@ -28,6 +33,7 @@
       "src/main/account.ts:405 | fetchImpl",
       "src/main/account.ts:541 | fetchImpl",
       "src/main/account.ts:618 | fetchImpl",
+      "src/main/ai/netElectron.ts:29 | net.request",
       "src/main/plugins/catalog.ts:325 | fetchImpl",
       "src/main/plugins/catalog.ts:448 | fetchImpl",
       "src/main/plugins/download.ts:104 | fetchImpl",
@@ -37,6 +43,7 @@
       "src/main/updater.ts:83 | fetchImpl"
     ],
     "urlConstructions": [
+      "src/main/ai/download.ts:89 | newURL",
       "src/main/clipboardParse.ts:25 | newURL",
       "src/main/core/apiBase.ts:57 | newURL",
       "src/main/core/apiBase.ts:75 | newURL",
@@ -72,11 +79,11 @@
     "hits": []
   },
   "stats": {
-    "scannedTsFiles": 261,
-    "scannedMainFiles": 84,
-    "hosts": 2,
-    "networkExits": 11,
-    "urlConstructions": 6,
+    "scannedTsFiles": 328,
+    "scannedMainFiles": 110,
+    "hosts": 4,
+    "networkExits": 12,
+    "urlConstructions": 7,
     "fetchBindings": 11,
     "uploadHits": 0
   }

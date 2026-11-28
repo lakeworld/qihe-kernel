@@ -91,4 +91,12 @@ export const ALLOW = [
     rule: 'personal-email',
     reason: '第三方框架生成物的作者署名，仅存历史 blob（tip 无此路径）',
   },
+  {
+    // M4/M5 提交里的测试夹具曾把宿主路径写成 C:/Users/lake/...，已在 e2adda6 清洗为
+    // C:/Users/example/...；当前 tip 零残留，只有 --history 还能看到旧 blob。钉死行号，
+    // 不遮蔽任何新内容；该测试文件不进内核导出。
+    file: /^tests\/unit\/aiIndexStore\.test\.ts:(204|206|207)$/,
+    rule: 'local-path',
+    reason: '历史 blob 的测试夹具路径，tip 已清洗、仅旧提交可见',
+  },
 ]
