@@ -664,7 +664,7 @@ export interface CustomerInfo {
   country?: string
   contact?: string
   source?: string
-  /** 客户类型（启禾 OS company/individual 中文枚举；缺省=未分类，v2.4.9 S1） */
+  /** 客户类型（ERP 系统 company/individual 中文枚举；缺省=未分类，v2.4.9 S1） */
   type?: '企业' | '个人'
   phone?: string
   email?: string
@@ -685,7 +685,7 @@ export interface CustomerExtraInfo {
   country?: string
   contact?: string
   source?: string
-  /** 客户类型（启禾 OS company/individual 中文枚举；缺省=未分类，旧档案宽松读取，v2.4.9 S1） */
+  /** 客户类型（ERP 系统 company/individual 中文枚举；缺省=未分类，旧档案宽松读取，v2.4.9 S1） */
   type?: '企业' | '个人'
   phone?: string
   email?: string
@@ -749,7 +749,7 @@ export interface SupplierInfo {
   related_product_sets?: string[]
   /** 文件数统计（供应商目录递归计数，同客户） */
   file_count: number
-  /** 预留命名空间（v2.7 启禾 OS 同步，本体只读不校验、API 面不含入参） */
+  /** 预留命名空间（v2.7 ERP 系统 同步，本体只读不校验、API 面不含入参） */
   erp_ext?: Record<string, unknown>
   created_at: string
   updated_at: string
@@ -862,7 +862,7 @@ export interface ExchangeReceipt {
   processed_at: string
 }
 
-// —— v2.4.9 S3：报价单（对齐启禾 OS 报价单 Quotation；明细行 + 三态状态机；台账 报价.json: { quotes: Record<报价单号, QuoteRecord> }）——
+// —— v2.4.9 S3：报价单（对齐ERP 系统 报价单 Quotation；明细行 + 三态状态机；台账 报价.json: { quotes: Record<报价单号, QuoteRecord> }）——
 
 /** 报价明细行（金额写入时计算：amount = round2(qty × unit_price)，外部注入不一致拒绝） */
 export interface QuoteLine {
@@ -1095,7 +1095,7 @@ export interface PluginCatalogEntry {
   images?: string[]
   /** 功能详情长文（纯文本，可含换行；2.6.2 增量。上限由服务端写入侧把关，宿主不截断以免显示假内容） */
   detail?: string
-  /** 来源描述（缺省「启禾官方」，管理页逐项展示） */
+  /** 来源描述（缺省「官方」，管理页逐项展示） */
   source?: string
   /** permissions 摘要（仅展示；与 manifest.permissions 同构，'*' 需服务端审查） */
   permissions?: PluginInfo['permissions']

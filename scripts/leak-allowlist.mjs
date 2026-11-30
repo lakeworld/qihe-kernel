@@ -99,4 +99,11 @@ export const ALLOW = [
     rule: 'local-path',
     reason: '历史 blob 的测试夹具路径，tip 已清洗、仅旧提交可见',
   },
+  {
+    // G0 评测文档的示例命令曾写 C:\path\to\qihe-box，规则把 "path" 当成用户名；
+    // 它是占位符，不是本机路径。tip 已改 %USERPROFILE%，这里只放行历史 blob 的固定行。
+    file: /^docs\/ai-generator-eval\.md:93$/,
+    rule: 'local-path',
+    reason: '历史 blob 的占位示例路径（C:\path\to\qihe-box），非真实用户名；tip 已清洗',
+  },
 ]

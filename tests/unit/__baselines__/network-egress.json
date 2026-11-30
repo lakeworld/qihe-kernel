@@ -44,12 +44,14 @@
       "src/main/updater.ts:83 | fetchImpl"
     ],
     "urlConstructions": [
-      "src/main/ai/download.ts:93 | newURL",
+      "src/main/ai/download.ts:141 | newURL",
       "src/main/clipboardParse.ts:25 | newURL",
       "src/main/core/apiBase.ts:57 | newURL",
       "src/main/core/apiBase.ts:75 | newURL",
-      "src/main/ipc.ts:1641 | newURL",
-      "src/main/ipc.ts:1642 | newURL",
+      "src/main/ipc.ts:1809 | newURL",
+      "src/main/ipc.ts:1810 | newURL",
+      "src/main/ipc.ts:1906 | newURL",
+      "src/main/ipc.ts:1907 | newURL",
       "src/main/plugins/download.ts:52 | newURL",
       "src/main/plugins/download.ts:60 | newURL",
       "src/main/protocol.ts:238 | newURL"
@@ -83,11 +85,11 @@
     "hits": []
   },
   "stats": {
-    "scannedTsFiles": 337,
-    "scannedMainFiles": 112,
+    "scannedTsFiles": 377,
+    "scannedMainFiles": 138,
     "hosts": 4,
     "networkExits": 13,
-    "urlConstructions": 9,
+    "urlConstructions": 11,
     "fetchBindings": 12,
     "uploadHits": 0
   }

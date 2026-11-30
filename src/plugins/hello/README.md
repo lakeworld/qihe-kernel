@@ -1,8 +1,8 @@
 # Hello 示例插件 —— 第三方插件作者的第一份教材
 
-> 本目录是 启禾文件管理（qihe-box）插件协议的**教学样板**：最小可运行的 `.qbox` 插件，演示插件协议三种能力（`ipc` / `pages` / `commands`），并给出 `storage` / `events` 的最小可抄配方。目标是让你**照抄即可开工**——15 分钟跑通第一支自己的插件。
+> 本目录是 一点就绪（qihe-box）插件协议的**教学样板**：最小可运行的 `.qbox` 插件，演示插件协议三种能力（`ipc` / `pages` / `commands`），并给出 `storage` / `events` 的最小可抄配方。目标是让你**照抄即可开工**——15 分钟跑通第一支自己的插件。
 >
-> - **宿主**：启禾文件管理（Electron + TypeScript），插件协议公开契约见仓库 `docs/PLUGIN.md`。
+> - **宿主**：一点就绪（Electron + TypeScript），插件协议公开契约见仓库 `docs/PLUGIN.md`。
 > - **本样板的插件版本**：`manifest.json` 里 `version` = `2.5.5`（插件自身版本号，与宿主版本无关）。
 > - **分发形态**：侧载安装（开发者模式），构建产物 `out/plugins/com.qihe.hello.qbox` **不进安装包**。
 > - **协议版本**：针对宿主 `apiVersion: 1`（当前宿主 `API_VERSION = 1`）。
@@ -49,7 +49,7 @@ scripts/
   "kind": ["ipc", "pages", "commands"], // ⑥ 声明的能力，至少其一；且须与实际 pages/commands 字段一致
   "ipcPrefix": "hello",            // ⑦ IPC 通道前缀 → qihebox:plugin:hello:<action>，全局唯一
   "description": "…",              // ⑧ 描述（管理页展示；network:'*' 时必填，见 §六）
-  "author": "启禾软件",
+  "author": "一点就绪",
   "license": "MIT",
   "pages": [                       // ⑨ pages 能力：注册到侧边栏 + 路由的页面入口
     {
@@ -158,7 +158,7 @@ node scripts/build-hello-plugin.mjs
 # 产物：out/plugins/com.qihe.hello.qbox（成功静默，可用 ls out/plugins/ 确认）
 ```
 
-4. 打开「启禾文件管理」应用。
+4. 打开「一点就绪」应用。
 5. **开启开发者模式**：`设置 → 插件 → 开发者模式`（默认关，侧载安装的入口门控，重启保持）。
 6. **手动导入 `.qbox`**：插件管理页 → 手动导入 → 选 `out/plugins/com.qihe.hello.qbox` → 确认风险框（侧载插件与宿主同等系统权限，仅安装信任来源）。
 7. **看三种能力**：

@@ -133,7 +133,7 @@ export function pluginKeyFailureText(failure: PluginKeyFailure): PluginKeyFailur
   const status = failure.httpStatus
   switch (failure.code) {
     case 'SUBSCRIPTION_REQUIRED':
-      return { text: '该插件需要订阅后才能使用', guidance: '请在官方插件「启禾云」的「订阅 VIP」页开通订阅后重试' }
+      return { text: '该插件需要订阅后才能使用', guidance: '请在「我的 → 订阅」页开通订阅后重试' }
     case 'PLUGIN_KEY_NOT_FOUND':
       return { text: '该插件版本未在云端登记内容密钥', guidance: '请联系插件发布方登记该版本后重试' }
     case 'PLUGIN_KEY_MISSING':
@@ -147,7 +147,7 @@ export function pluginKeyFailureText(failure: PluginKeyFailure): PluginKeyFailur
     case 'NETWORK':
       return { text: '取钥网络不可达', guidance: '请检查网络后重试' }
     case 'NOT_LOGGED_IN':
-      return { text: '未登录启禾云账号，无法取密钥', guidance: '请在「我的 → 账号」登录后重试' }
+      return { text: '未登录一点就绪账号，无法取密钥', guidance: '请在「我的 → 账号」登录后重试' }
     case 'DECRYPT_FAILED':
       return { text: '插件包解密失败（密钥与包内容不匹配）', guidance: '请重新安装该插件；仍失败请联系插件发布方' }
     case 'HTTP_ERROR':

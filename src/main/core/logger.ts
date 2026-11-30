@@ -59,17 +59,31 @@ export class FileLogger implements Logger {
   }
 
   async info(msg: string): Promise<void> {
-    console.log(`[main] ${msg}`)
+    // stdout 可能在隐藏到托盘后断开（EPIPE）：console 只做尽力镜像，炸了也必须继续落盘。
+    // 顺序保持先 console 后落盘（既有单测隐含假设），只加保护壳。
+    try {
+      console.log(`[main] ${msg}`)
+    } catch {
+      // stdout 已断开：文件通道继续
+    }
     await this.writeLine('info', msg)
   }
 
   async warn(msg: string): Promise<void> {
-    console.warn(`[main] ${msg}`)
+    try {
+      console.warn(`[main] ${msg}`)
+    } catch {
+      // stdout 已断开：文件通道继续
+    }
     await this.writeLine('warn', msg)
   }
 
   async error(msg: string): Promise<void> {
-    console.error(`[main] ${msg}`)
+    try {
+      console.error(`[main] ${msg}`)
+    } catch {
+      // stdout 已断开：文件通道继续
+    }
     await this.writeLine('error', msg)
   }
 

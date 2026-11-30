@@ -23,13 +23,18 @@ export async function log(level: 'info' | 'warn' | 'error', msg: string): Promis
     else await instance.info(msg)
     return
   }
-  // 未初始化（initLogger 未调用或失败）：仅 console 输出，保持旧行为
-  if (level === 'error') {
-    console.error(`[main] ${msg}`)
-  } else if (level === 'warn') {
-    console.warn(`[main] ${msg}`)
-  } else {
-    console.log(`[main] ${msg}`)
+  // 未初始化（initLogger 未调用或失败）：仅 console 输出，保持旧行为。
+  // stdout 断开时 console 会抛 EPIPE：这里必须吞掉，否则异常处理器写日志会自我放大。
+  try {
+    if (level === 'error') {
+      console.error(`[main] ${msg}`)
+    } else if (level === 'warn') {
+      console.warn(`[main] ${msg}`)
+    } else {
+      console.log(`[main] ${msg}`)
+    }
+  } catch {
+    // stdout 已断开：没有文件通道可退，静默丢弃这一条
   }
 }
 

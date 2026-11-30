@@ -2,7 +2,7 @@
  * 官方索引目录（v2.6 批 2，宿主侧）：登录态拉取 + 严格解析 + versions 兼容映射。
  *
  * 契约出处 = 公开 `docs/PLUGIN.md` §5.3 `catalog()`（本轮由「当前未实现」改为实装口径）。
- * 数据源 = 启禾云账号 API（与账号/云通道同基址，登录态 JWT），端点约定：
+ * 数据源 = 一点就绪账号 API（与账号/云通道同基址，登录态 JWT），端点约定：
  *
  *   GET {base}/api/box/plugin-catalog              Authorization: Bearer <JWT>
  *   200 → { code: 200, data: { generatedAt: <RFC3339>, plugins: [ <原始目录项> ] } }
@@ -24,7 +24,7 @@ import type {
   PluginLoginBenefit,
 } from '../../shared/types'
 
-/** 官方目录端点（公开面唯一形状：服务端由启禾云实现，宿主不写死任何服务器地址） */
+/** 官方目录端点（公开面唯一形状：服务端由账号服务实现，宿主不写死任何服务器地址） */
 export const CATALOG_PATH = '/api/box/plugin-catalog'
 
 /**
@@ -44,7 +44,7 @@ export const CATALOG_SKELETON_PATH = '/api/box/plugin-catalog/skeleton'
 export const CATALOG_ERRORS = {
   NO_SERVER:
     'NO_SERVER：当前未配置云服务地址，无法获取官方插件目录（安装包未内置服务地址，或未设置 QIHE_API_BASE）',
-  NOT_LOGGED_IN: 'NOT_LOGGED_IN：官方插件目录需要登录——请先在「我的 → 账号」登录启禾云账号后重试',
+  NOT_LOGGED_IN: 'NOT_LOGGED_IN：官方插件目录需要登录——请先在「我的 → 账号」登录一点就绪账号后重试',
   NOT_DEPLOYED:
     'NOT_DEPLOYED：官方插件目录服务未就绪（HTTP 404）——服务端尚未部署该功能，请稍后重试或联系官方',
   NETWORK: 'CATALOG_UNAVAILABLE：官方插件目录获取失败（网络不可达）——请检查网络后重试',

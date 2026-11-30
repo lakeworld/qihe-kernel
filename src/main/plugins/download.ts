@@ -16,7 +16,7 @@ import { createHash } from 'node:crypto'
 
 /** 中文错误码（形如 `CODE：人话`；渲染层按 CODE 决定引导路径） */
 export const DOWNLOAD_ERRORS = {
-  NOT_LOGGED_IN: 'DOWNLOAD_NOT_LOGGED_IN：下载官方插件需要登录——请先登录启禾云账号后重试',
+  NOT_LOGGED_IN: 'DOWNLOAD_NOT_LOGGED_IN：下载官方插件需要登录——请先登录一点就绪账号后重试',
   URL_UNTRUSTED: 'DOWNLOAD_URL_UNTRUSTED：插件下载地址不受信任',
   BAD_SHA256: 'DOWNLOAD_BAD_SHA256：插件包校验值（sha256）非法——应为 64 位十六进制字符串',
   FAILED: 'DOWNLOAD_FAILED：插件下载失败',

@@ -143,7 +143,7 @@ export interface CustomerProfile extends EntityProfile {
   country?: string
   contact?: string
   source?: string
-  /** 客户类型（启禾 OS company/individual 中文枚举；缺省=未分类） */
+  /** 客户类型（ERP 系统 company/individual 中文枚举；缺省=未分类） */
   type?: '企业' | '个人'
   phone?: string
   email?: string

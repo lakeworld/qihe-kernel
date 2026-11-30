@@ -7,7 +7,7 @@
   "kind": ["ipc", "pages", "commands"],
   "ipcPrefix": "hello",
   "description": "插件协议教学样板：演示 IPC / 页面 / 右键命令三种能力（v2.5 hello 示例，侧载安装，不进安装包）。",
-  "author": "启禾软件",
+  "author": "一点就绪",
   "license": "MIT",
   "pages": [
     {

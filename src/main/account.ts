@@ -14,7 +14,7 @@ import fs from 'node:fs'
 import fsp from 'node:fs/promises'
 import path from 'node:path'
 import { writeJsonAtomic } from './core/jsonStore'
-import type { AiDownloadComponent, AiModelDownloadTicketFile, AiSubscriptionSummary } from '../shared/ai/types'
+import type { AiModelDownloadTicketFile, AiSubscriptionSummary, AiTicketComponent } from '../shared/ai/types'
 import {
   isUsernameConflict,
   looksLikeEmail,
@@ -477,12 +477,12 @@ export class AccountService {
    * 票据只存在于服务端进程内，客户端只拿到 URL。
    */
   async prepareModelDownload(
-    components: AiDownloadComponent[],
+    components: AiTicketComponent[],
     captchaId: string,
     captchaValue: string,
   ): Promise<{ ok: true; files: AiModelDownloadTicketFile[]; expiresIn: number } | { ok: false; error: string }> {
     const timeoutMs = this.deps.loginTimeoutMs ?? LOGIN_TIMEOUT_MS
-    const list = components.filter((c) => c === 'text' || c === 'vision')
+    const list = components.filter((c) => c === 'text' || c === 'vision' || c === 'gen')
     const r = await this.accountCall<{ files?: AiModelDownloadTicketFile[]; expires_in?: number }>(
       'captcha',
       '/box/ai/download/prepare',
