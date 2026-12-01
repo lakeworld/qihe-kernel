@@ -331,6 +331,24 @@ export function assertSafeFileName(name: string): string {
 // v2.1.0 起支持注入 root：主进程把缓存根迁移到 userData（thumbs/<workspaceHash>），
 // 工作区不再被缩略图污染（不进坚果云同步）；不传 root 时保持旧行为（工作区 .thumbnails）
 export function thumbnailPath(workspace: string, filePath: string, root?: string): string {
+  return thumbnailBasePath(workspace, filePath, root)
+}
+
+/** 同一个文件的多帧/多页缓存：在首页路径后插入 variant，例如 .pdf-p0001.thumb.jpg。 */
+export function thumbnailVariantPath(
+  workspace: string,
+  filePath: string,
+  root: string | undefined,
+  variant: string,
+): string {
+  const base = thumbnailBasePath(workspace, filePath, root)
+  if (!variant) return base
+  const safe = variant.replace(/[^a-z0-9-]/gi, '')
+  if (!safe) return base
+  return base.slice(0, -'.thumb.jpg'.length) + '.' + safe + '.thumb.jpg'
+}
+
+function thumbnailBasePath(workspace: string, filePath: string, root?: string): string {
   const rel = path.relative(path.resolve(workspace), path.resolve(filePath))
   const sum = createHash('sha256').update(rel).digest('hex')
   const key = sum.slice(0, 32) // sha256[:16] 字节 = 32 hex 字符

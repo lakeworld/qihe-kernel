@@ -52,7 +52,7 @@ function objectExists(sha) {
 const PLACEHOLDER = /your[-_@]|\bexample\b|\.example|\.invalid|\.test\b|localhost|127\.0\.0\.1|\$\{|\$[A-Z_]|%[sd@]|\.\.\.|…|<[^>\n]*>/i
 
 /** 明显是编造的账户名：`/home/user/`、`C:\dev\` 这类夹具不该把门禁刷红 */
-const SYNTHETIC_USER = /^(user|u|dev|example|tester|test|ci|jenkins|gitlab-runner|runner|work|tmp|sample|admin|root)$/i
+const SYNTHETIC_USER = /^(user|u|dev|example|tester|test|ci|jenkins|gitlab-runner|runner|work|tmp|sample|admin|root|private)$/i
 
 /**
  * 个人邮箱域名（公开仓里出现即视为私人标识）。刻意用「域名族 + 公开联系邮箱白名单」的
