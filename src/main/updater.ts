@@ -16,6 +16,7 @@
 import fs from 'node:fs'
 import fsp from 'node:fs/promises'
 import path from 'node:path'
+import { execFile } from 'node:child_process'
 import {
   UpdateUnsupportedError,
   canInstallInApp,
@@ -663,6 +664,34 @@ export function getLatestUpdateInfo(): UpdateInfo | null {
 // —————————————————— 自动下载 / 空闲安装 ——————————————————
 
 /**
+ * 备份整棵安装目录时不能走 Electron 的 asar 补丁：`fs.cp` 会把 `resources/app.asar`
+ * 当目录递归，真机报 `Invalid package`，备份因此必然失败。Windows 安装版改用
+ * robocopy 按字节复制；其它平台/单测仍走 fsp.cp。
+ */
+async function copyInstallDir(source: string, dest: string): Promise<void> {
+  if (process.platform !== 'win32') {
+    await fsp.cp(source, dest, { recursive: true, force: true, errorOnExist: false })
+    return
+  }
+  await new Promise<void>((resolve, reject) => {
+    execFile(
+      'robocopy',
+      [source, dest, '/E', '/R:1', '/W:1', '/NFL', '/NDL', '/NJH', '/NJS', '/NP', '/COPY:DAT', '/DCOPY:DAT'],
+      { windowsHide: true },
+      (err, stdout, stderr) => {
+        const code = (err as (NodeJS.ErrnoException & { code?: number | string }) | null)?.code
+        // robocopy 的 0–7 都是成功（1 = 复制了文件，2 = 有额外项，3 = 1+2……）
+        if (!err || (typeof code === 'number' && code < 8)) {
+          resolve()
+          return
+        }
+        reject(new Error(`robocopy 失败（exit ${String(code ?? '?')}）：${(stderr || stdout || err.message).trim()}`))
+      },
+    )
+  })
+}
+
+/**
  * 安装前同盘备份（U1 §7）：先复制到 `.new`，写 marker，再替换旧备份。
  * 失败即抛——调用方在 `applyUpdate` 里先备份后交安装器，备份不成功绝不让应用退出。
  */
@@ -674,7 +703,7 @@ async function prepareRollbackCopy(targetVersion: string): Promise<void> {
   const previous = `${spec.targetDir}.prev`
   try {
     await fsp.rm(staging, { recursive: true, force: true })
-    await fsp.cp(spec.sourceDir, staging, { recursive: true, force: true, errorOnExist: false })
+    await copyInstallDir(spec.sourceDir, staging)
     await fsp.writeFile(
       path.join(staging, 'rollback.marker'),
       JSON.stringify(

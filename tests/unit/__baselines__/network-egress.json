@@ -41,7 +41,7 @@
       "src/main/plugins/encryption.ts:268 | fetchImpl",
       "src/main/plugins/host.ts:722 | fetchImpl",
       "src/main/protocol.ts:184 | net.fetch",
-      "src/main/updater.ts:106 | fetchImpl"
+      "src/main/updater.ts:107 | fetchImpl"
     ],
     "urlConstructions": [
       "src/main/ai/download.ts:141 | newURL",
@@ -68,7 +68,7 @@
       "src/main/plugins/encryption.ts:253 | fetch-ref",
       "src/main/plugins/encryption.ts:300 | fetch-ref",
       "src/main/plugins/host.ts:714 | fetch-ref",
-      "src/main/updater.ts:101 | fetch-ref"
+      "src/main/updater.ts:102 | fetch-ref"
     ]
   },
   "uploadPrimitives": {
