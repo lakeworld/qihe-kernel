@@ -245,6 +245,8 @@ export interface DropMapRow {
   fileCount: number
   /** 里面还有子目录 ⇒ 界面标「深层嵌套」，默认落「未归类」 */
   nested: boolean
+  /** 撞到计数上限（5000）⇒ fileCount 只是下限，界面显示「≥N」 */
+  capped?: boolean
 }
 
 export interface DropMapItem {
@@ -256,6 +258,8 @@ export interface DropMapItem {
   rows: DropMapRow[]
   /** zip 解出来的临时目录（取消/导入完成后由 dropmap:discard 清掉） */
   tempDir?: string
+  /** 解压时被安全拦截的越界条目名（zip-slip），界面要如实说少了什么 */
+  blockedEntries?: string[]
   /** 给人看的说明（解压退化、空包、读不到…）；没有就是 undefined */
   note?: string
 }
@@ -1255,4 +1259,77 @@ export interface CalcUpdateRequest {
   title?: string
   note?: string
   saved?: boolean
+}
+
+// —— 应用内更新策略（U1）——
+// 形状只描述「现在到哪一步了」，不承载下载包路径/校验值；账目仍住 main/updater.ts。
+// 状态变化经 `qihebox:event:update:state` 推给 Profile，查询走既有 `updater:state` 附加字段。
+
+/** 更新模式：notify = 只检查提示（默认）；auto = 自动下载 + 空闲静默安装 */
+export type UpdateMode = 'notify' | 'auto'
+
+/** 固定状态机（顺序即主链；failed 可回 retry，succeeded 为重启后的核验结果） */
+export type UpdatePhase =
+  | 'idle'
+  | 'checking'
+  | 'available'
+  | 'downloading'
+  | 'verifying'
+  | 'ready'
+  | 'waitingIdle'
+  | 'installing'
+  | 'restarting'
+  | 'succeeded'
+  | 'failed'
+
+/** 自动安装的硬闸（任一命中就继续等，不强退应用） */
+export type AutoInstallBlocker =
+  | 'on-battery'
+  | 'importing'
+  | 'exporting'
+  | 'mapping-import'
+  | 'ai-generating'
+  | 'ai-indexing'
+  | 'image-worker'
+  | 'xlsx-worker'
+  | 'unsaved-dialog'
+  | 'disk-space'
+  /** 闸门本身读不到（电源/磁盘探测异常）：保守等待，不当成通过 */
+  | 'system-unavailable'
+
+export interface AutoInstallConditions {
+  /** 交流供电（电池供电时绝不静默安装） */
+  onAcPower: boolean
+  importing: boolean
+  exporting: boolean
+  mappingImport: boolean
+  aiGenerating: boolean
+  aiIndexing: boolean
+  imageWorkerBusy: boolean
+  xlsxWorkerBusy: boolean
+  unsavedDialogOpen: boolean
+  /** 目标盘的可用字节数 */
+  freeDiskBytes: number
+  /** 安装包 + 备份副本需要的字节数（留余量由调用方加） */
+  requiredDiskBytes: number
+}
+
+/** Profile 可见的更新状态（纯数据，不含绝对路径） */
+export interface UpdateStatus {
+  phase: UpdatePhase
+  mode: UpdateMode
+  currentVersion: string
+  targetVersion: string | null
+  attempt: number
+  errorCode: string | null
+  errorMessage: string | null
+  /** unix ms；仅 failed 且有自动退避时非空 */
+  nextRetryAt: number | null
+  blockers: AutoInstallBlocker[]
+  /** 安装交接后保留的回滚副本可读时为 true */
+  rollbackAvailable: boolean
+  /** 回滚副本目录（不存在 = null）；只给 Profile 显示/复制路径，不用于自动替换运行中的程序 */
+  rollbackPath: string | null
+  /** 最后一次状态变化的 unix ms */
+  updatedAt: number
 }
