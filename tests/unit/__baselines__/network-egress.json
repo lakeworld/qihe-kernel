@@ -48,10 +48,10 @@
       "src/main/clipboardParse.ts:25 | newURL",
       "src/main/core/apiBase.ts:57 | newURL",
       "src/main/core/apiBase.ts:75 | newURL",
-      "src/main/ipc.ts:1919 | newURL",
-      "src/main/ipc.ts:1920 | newURL",
-      "src/main/ipc.ts:2035 | newURL",
-      "src/main/ipc.ts:2036 | newURL",
+      "src/main/ipc.ts:1947 | newURL",
+      "src/main/ipc.ts:1948 | newURL",
+      "src/main/ipc.ts:2063 | newURL",
+      "src/main/ipc.ts:2064 | newURL",
       "src/main/plugins/download.ts:52 | newURL",
       "src/main/plugins/download.ts:60 | newURL",
       "src/main/protocol.ts:238 | newURL"
@@ -85,8 +85,8 @@
     "hits": []
   },
   "stats": {
-    "scannedTsFiles": 418,
-    "scannedMainFiles": 151,
+    "scannedTsFiles": 421,
+    "scannedMainFiles": 152,
     "hosts": 4,
     "networkExits": 13,
     "urlConstructions": 11,
