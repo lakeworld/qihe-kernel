@@ -15,6 +15,7 @@
  */
 import fs from 'node:fs'
 import fsp from 'node:fs/promises'
+import os from 'node:os'
 import path from 'node:path'
 import { execFile } from 'node:child_process'
 import {
@@ -692,6 +693,43 @@ async function copyInstallDir(source: string, dest: string): Promise<void> {
 }
 
 /**
+ * 删除安装目录/旧回滚副本。
+ *
+ * 不能直接 `fsp.rm(..., { recursive: true })`：Electron 的 fs 补丁会把
+ * `resources/app.asar` 当成目录递归，Windows 真机报
+ * `EBUSY: resource busy or locked, rmdir ...\\app.asar`，安装前备份因此取消。
+ * Windows 改走 robocopy 空目录镜像（原生文件语义），再删空壳；其它平台保持 fsp.rm。
+ */
+export async function removeInstallDir(dir: string): Promise<void> {
+  if (!fs.existsSync(dir)) return
+  if (process.platform !== 'win32') {
+    await fsp.rm(dir, { recursive: true, force: true })
+    return
+  }
+  const empty = await fsp.mkdtemp(path.join(os.tmpdir(), 'qihe-remove-'))
+  try {
+    await new Promise<void>((resolve, reject) => {
+      execFile(
+        'robocopy',
+        [empty, dir, '/MIR', '/R:1', '/W:1', '/NFL', '/NDL', '/NJH', '/NJS', '/NP'],
+        { windowsHide: true },
+        (err, stdout, stderr) => {
+          const code = (err as (NodeJS.ErrnoException & { code?: number | string }) | null)?.code
+          if (!err || (typeof code === 'number' && code < 8)) {
+            resolve()
+            return
+          }
+          reject(new Error(`清理安装目录失败（robocopy exit ${String(code ?? '?')}）：${(stderr || stdout || err.message).trim()}`))
+        },
+      )
+    })
+    await fsp.rmdir(dir)
+  } finally {
+    await fsp.rm(empty, { recursive: true, force: true }).catch(() => undefined)
+  }
+}
+
+/**
  * 安装前同盘备份（U1 §7）：先复制到 `.new`，写 marker，再替换旧备份。
  * 失败即抛——调用方在 `applyUpdate` 里先备份后交安装器，备份不成功绝不让应用退出。
  */
@@ -702,7 +740,7 @@ async function prepareRollbackCopy(targetVersion: string): Promise<void> {
   const staging = `${spec.targetDir}.new`
   const previous = `${spec.targetDir}.prev`
   try {
-    await fsp.rm(staging, { recursive: true, force: true })
+    await removeInstallDir(staging)
     await copyInstallDir(spec.sourceDir, staging)
     await fsp.writeFile(
       path.join(staging, 'rollback.marker'),
@@ -720,7 +758,7 @@ async function prepareRollbackCopy(targetVersion: string): Promise<void> {
       'utf8',
     )
     // 新备份完整后才替换旧备份；旧备份在替换窗口内仍可用，替换失败也不动旧备份。
-    await fsp.rm(previous, { recursive: true, force: true })
+    await removeInstallDir(previous)
     try {
       await fsp.rename(spec.targetDir, previous)
     } catch {
@@ -728,10 +766,10 @@ async function prepareRollbackCopy(targetVersion: string): Promise<void> {
     }
     await fsp.rename(staging, spec.targetDir)
     if (!fs.existsSync(marker)) throw new Error('备份 marker 写入后不可见（磁盘异常），拒绝静默安装')
-    await fsp.rm(previous, { recursive: true, force: true })
+    await removeInstallDir(previous)
     log('info', `安装前备份完成：${spec.sourceDir} → ${spec.targetDir}`)
   } catch (err) {
-    await fsp.rm(staging, { recursive: true, force: true }).catch(() => undefined)
+    await removeInstallDir(staging).catch(() => undefined)
     // 替换窗口内失败：旧备份已被改名就走回滚式改回，别留下「备份没了」。
     if (!fs.existsSync(spec.targetDir) && fs.existsSync(previous)) {
       await fsp.rename(previous, spec.targetDir).catch(() => undefined)

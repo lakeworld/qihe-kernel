@@ -33,6 +33,8 @@ export const EXCHANGE_DIR = '交换区'
 export const SUPPLIERS_DIR = '供应商'
 // v2.4.9 S3：报价 根目录与台账文件（报价单原件统一落 报价/<YYYY>/，与 供应商/<名>/ 物理归属不重叠）
 export const QUOTES_DIR = '报价'
+// 3.9.3：独立合同根（与产品集同级；合同/<YYYY>/ 由导入按需建）
+export const CONTRACTS_DIR = '合同'
 export const EXCHANGE_DONE_DIR = '已处理'
 export const CUSTOMERS_INFO_FILE = 'customers.json'
 export const INVOICES_FILE = 'invoices.json'
@@ -52,7 +54,7 @@ export const THUMBNAIL_DIR = '.thumbnails'
 export const SUPPLIER_SUBFOLDERS = ['合同', '对账单', '往来文件']
 
 // —— v2.4.7：工作区根目录保留名（metadata key 泛化后首段承担区域判别，§3.7；产品集新建/重命名禁止使用）——
-export const RESERVED_ROOT_NAMES = ['产品集', '图包', '证书', '导出', '客户', '发票', '入库', '交换区', '供应商', '报价']
+export const RESERVED_ROOT_NAMES = ['产品集', '图包', '证书', '导出', '客户', '发票', '入库', '交换区', '供应商', '报价', '合同']
 
 /** 名称是否命中工作区根目录保留名（不区分大小写比对，Windows 兼容） */
 export function isReservedRootName(name: string): boolean {
@@ -201,6 +203,8 @@ export function ensureWorkspaceDirs(workspace: string): void {
     path.join(workspace, SUPPLIERS_DIR),
     // v2.4.9 S3：报价 根（报价/<YYYY>/ 归档年份目录按需建）
     path.join(workspace, QUOTES_DIR),
+    // 3.9.3：独立合同根（合同/<YYYY>/ 由导入按需建）
+    path.join(workspace, CONTRACTS_DIR),
   ]
   for (const d of dirs) {
     fs.mkdirSync(d, { recursive: true })

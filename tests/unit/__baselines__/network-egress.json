@@ -41,17 +41,17 @@
       "src/main/plugins/encryption.ts:268 | fetchImpl",
       "src/main/plugins/host.ts:722 | fetchImpl",
       "src/main/protocol.ts:184 | net.fetch",
-      "src/main/updater.ts:107 | fetchImpl"
+      "src/main/updater.ts:108 | fetchImpl"
     ],
     "urlConstructions": [
       "src/main/ai/download.ts:141 | newURL",
       "src/main/clipboardParse.ts:25 | newURL",
       "src/main/core/apiBase.ts:57 | newURL",
       "src/main/core/apiBase.ts:75 | newURL",
-      "src/main/ipc.ts:1947 | newURL",
-      "src/main/ipc.ts:1948 | newURL",
-      "src/main/ipc.ts:2063 | newURL",
-      "src/main/ipc.ts:2064 | newURL",
+      "src/main/ipc.ts:1952 | newURL",
+      "src/main/ipc.ts:1953 | newURL",
+      "src/main/ipc.ts:2068 | newURL",
+      "src/main/ipc.ts:2069 | newURL",
       "src/main/plugins/download.ts:52 | newURL",
       "src/main/plugins/download.ts:60 | newURL",
       "src/main/protocol.ts:238 | newURL"
@@ -68,7 +68,7 @@
       "src/main/plugins/encryption.ts:253 | fetch-ref",
       "src/main/plugins/encryption.ts:300 | fetch-ref",
       "src/main/plugins/host.ts:714 | fetch-ref",
-      "src/main/updater.ts:102 | fetch-ref"
+      "src/main/updater.ts:103 | fetch-ref"
     ]
   },
   "uploadPrimitives": {
@@ -85,7 +85,7 @@
     "hits": []
   },
   "stats": {
-    "scannedTsFiles": 421,
+    "scannedTsFiles": 415,
     "scannedMainFiles": 152,
     "hosts": 4,
     "networkExits": 13,

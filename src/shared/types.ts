@@ -201,7 +201,7 @@ export interface SubfolderEntry {
  * 落点口径 = `core/subfolders.ts` 的 `docAreaDir`（唯一寻址口），与交换区归档同一条拼法
  * （`exchange.ts:426-427` 取日期前 4 位年段）。
  */
-export type DocArchiveArea = 'quote' | 'invoice' | 'inbound'
+export type DocArchiveArea = 'quote' | 'invoice' | 'inbound' | 'contract'
 
 export interface ImportFileRequest {
   source_paths: string[]
@@ -226,6 +226,8 @@ export interface ImportFileRequest {
   year?: string
   /** v2.3.0：批量导入取消标记（GlobalDropOverlay 生成，主进程轮询检测） */
   cancelToken?: string
+  /** 原样导入压缩包：`.zip` 跳过命名模板，保留原文件名（同名冲突仍走 `_1`/`_2`） */
+  preserve_archive_names?: boolean
 }
 
 /**
@@ -270,6 +272,8 @@ export interface DropMapPlan {
   /** 临时根绝对路径（须在系统临时目录的 qihe-dropped 下） */
   tmpRoot: string
   items: DropMapItem[]
+  /** keep 模式：顶层 `.zip` 按文件行处理，导入时保留原名 */
+  preserveArchiveNames?: boolean
 }
 
 /**
@@ -294,6 +298,8 @@ export interface ImportMappedRequest {
   cancelToken?: string
   /** 界面按各行文件数算好的预期总数（进度分母；0/缺省 = 逐行累加） */
   expectedTotal?: number
+  /** 原样导入压缩包：`.zip` 跳过命名模板（与 ImportFileRequest 同名同义） */
+  preserve_archive_names?: boolean
 }
 
 export interface FileRenameRequest {
@@ -442,6 +448,27 @@ export interface DashboardStats {
   recent_product_sets?: RecentProductSet[]
 }
 
+/** 3.9.3：仪表盘合同概览的一条（独立合同 + 旧实体合同都算） */
+export interface DashboardContractItem {
+  path: string
+  name: string
+  /** 工作区相对路径，统一 / 分隔 */
+  relative_path: string
+  modified: string
+  direction: '应收' | '应付' | '双方' | '无方向'
+  expiry_date: string
+  tags: string[]
+}
+
+/** 3.9.3：仪表盘合同概览（独立 IPC，不挤进 DashboardStats 的六卡契约） */
+export interface DashboardContractOverview {
+  total: number
+  due_soon: number
+  expired: number
+  truncated: boolean
+  recent: DashboardContractItem[]
+}
+
 /** v3.4.0（S0，2026-11-28）：搜索可识别的文件类型；多类型之间是 OR */
 export type SearchFileType = 'image' | 'pdf' | 'video' | 'other'
 
@@ -497,6 +524,7 @@ export type SearchSourceKind =
   | 'invoice'
   | 'quote'
   | 'inbound'
+  | 'contract'
   | 'workspace'
 
 /** v3.4.0（S0）：命中文件的来源区域；工作区散文件 name 为空串 */
@@ -568,6 +596,25 @@ export interface TrashEntry {
 }
 
 // —— v2.4.4：压缩分享 / 解压 ——
+/** X5：产品集文件级打包选择；relativePaths 统一 POSIX `/`，相对 root。 */
+export interface ArchiveSelection {
+  root: string
+  relativePaths: string[]
+}
+export interface ArchiveListEntry {
+  /** 相对产品集根的 POSIX 路径，如 `图包/主图/a.jpg` */
+  relativePath: string
+  name: string
+  size: number
+  mtimeMs: number
+  fileType: 'image' | 'pdf' | 'video' | 'other'
+}
+export interface ArchiveListResult {
+  /** 产品集根的 realpath；打包时原样作为 selection.root 回传 */
+  root: string
+  entries: ArchiveListEntry[]
+  total: number
+}
 export interface ArchiveCompressRequest {
   /** 待压缩的文件/目录绝对路径（须在工作区内） */
   paths: string[]
@@ -578,6 +625,8 @@ export interface ArchiveCompressRequest {
   /** v2.5.7（A2 笔记）：整包压缩时跳过内建「笔记」子文件夹（精确相对路径 <产品集>/文档/笔记/；
    *  仅整包入口为 true 时传递；文件级压缩不传——保持默认不排除，向后兼容） */
   excludeNotes?: boolean
+  /** X5：按文件选择打包；存在时 paths 必须只有 root 一项，且 zip 条目与 relativePaths 一致 */
+  selection?: ArchiveSelection
 }
 export interface ArchiveExtractRequest {
   /** .zip 文件绝对路径（须在工作区内） */
